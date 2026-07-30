@@ -1,0 +1,326 @@
+/* 小公主换装屋 —— Pad 横屏优先布局 */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Yuanti SC', sans-serif;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255, 214, 236, 0.9), transparent 55%),
+    radial-gradient(ellipse at 85% 20%, rgba(214, 228, 255, 0.9), transparent 50%),
+    radial-gradient(ellipse at 55% 95%, rgba(255, 246, 205, 0.85), transparent 55%),
+    linear-gradient(160deg, #ffeef7 0%, #e9f1ff 55%, #fff6e3 100%);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(8px, 1.5vh, 16px) clamp(12px, 2vw, 28px);
+  gap: clamp(6px, 1.2vh, 14px);
+}
+
+/* ---------- 顶栏 ---------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.app-logo {
+  width: clamp(40px, 5.5vh, 56px);
+  height: clamp(40px, 5.5vh, 56px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(255, 150, 200, 0.4));
+}
+
+.app-header h1 {
+  font-size: clamp(22px, 3.6vh, 34px);
+  color: #ff6fa5;
+  letter-spacing: 2px;
+  text-shadow:
+    0 2px 0 #fff,
+    0 4px 10px rgba(255, 111, 165, 0.35);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 14px;
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 22px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  font-size: clamp(16px, 2.4vh, 21px);
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(180, 140, 220, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.action-btn:active {
+  transform: scale(0.92);
+}
+
+.action-btn img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.action-btn.random {
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+}
+
+.action-btn.reset {
+  background: linear-gradient(135deg, #9ec9ff, #6fa5ff);
+}
+
+/* ---------- 主区：左舞台 + 右面板 ---------- */
+
+.app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: clamp(12px, 2vw, 28px);
+}
+
+.stage {
+  flex: 0 0 44%;
+  min-width: 0;
+  border-radius: 28px;
+  border: 4px solid #fff;
+  background:
+    url('/assets/ui/scene_bg.png') center / cover no-repeat,
+    linear-gradient(180deg, #ffe9f4, #fdf3ff);
+  box-shadow: 0 10px 30px rgba(214, 150, 200, 0.28);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-inner {
+  position: relative;
+  aspect-ratio: 1024 / 1536;
+  height: 96%;
+  max-width: 96%;
+}
+
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ---------- 右侧选择面板 ---------- */
+
+.panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.5vh, 16px);
+}
+
+.category-tabs {
+  display: flex;
+  gap: clamp(8px, 1vw, 14px);
+  flex: 0 0 auto;
+}
+
+.category-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 10px 4px;
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  font-size: clamp(15px, 2.2vh, 19px);
+  font-weight: 700;
+  color: #a06b9a;
+  box-shadow: 0 3px 8px rgba(190, 160, 210, 0.2);
+  transition: transform 0.15s ease, background 0.2s, border-color 0.2s;
+}
+
+.category-tab img {
+  width: clamp(38px, 5.5vh, 52px);
+  height: clamp(38px, 5.5vh, 52px);
+  object-fit: contain;
+}
+
+.category-tab.active {
+  background: #fff;
+  border-color: #ffa2c9;
+  color: #ff6fa5;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(255, 140, 190, 0.35);
+}
+
+.category-tab:active {
+  transform: scale(0.94);
+}
+
+.item-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: clamp(10px, 1.6vh, 20px);
+}
+
+.item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  min-height: 88px;
+  border: 4px solid transparent;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(190, 160, 210, 0.22);
+  transition: transform 0.15s ease, border-color 0.2s;
+  overflow: hidden;
+}
+
+.item-card img {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+
+.item-card span {
+  flex: 0 0 auto;
+  font-size: clamp(15px, 2.3vh, 20px);
+  font-weight: 700;
+  color: #8a6fa0;
+}
+
+.item-card:active {
+  transform: scale(0.94);
+}
+
+.item-card.selected {
+  border-color: #ff8fb8;
+  background: #fff;
+  animation: pop 0.3s ease;
+  box-shadow: 0 6px 18px rgba(255, 140, 190, 0.4);
+}
+
+.item-card.selected span {
+  color: #ff6fa5;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- 校准模式 ---------- */
+
+.calibrator {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(30, 30, 40, 0.85);
+  color: #fff;
+  font-size: 14px;
+}
+
+.calibrator-row {
+  display: flex;
+  gap: 4px;
+}
+
+.calibrator button,
+.calibrator select {
+  min-width: 34px;
+  min-height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: #555;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.calibrator code {
+  font-size: 12px;
+  color: #9fe8a9;
+}
+
+/* ---------- 竖屏降级：上下堆叠 ---------- */
+
+@media (orientation: portrait) {
+  .app-main {
+    flex-direction: column;
+  }
+
+  .stage {
+    flex: 1 1 52%;
+    min-height: 0;
+  }
+
+  .panel {
+    flex: 1 1 48%;
+    min-height: 0;
+  }
+
+  .item-grid {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  .category-tab {
+    min-height: 72px;
+  }
+}

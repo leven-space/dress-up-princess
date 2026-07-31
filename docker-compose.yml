@@ -1,0 +1,30 @@
+# 绿联 NAS 部署用 docker-compose
+# 用法：把镜像 load 进 NAS 后，在本目录执行 docker compose up -d
+services:
+  dress-up-princess:
+    image: dress-up-princess:latest
+    container_name: dress-up-princess
+    restart: unless-stopped
+    ports:
+      - "8100:8100"          # 浏览器访问 http://<NAS-IP>:8100
+    environment:
+      # 必填：阿里云百炼（DashScope）密钥，缺失时语音对话会走降级文案（换装/相册不受影响）
+      DASHSCOPE_API_KEY: "${DASHSCOPE_API_KEY:-}"
+      # 可选：模型（默认值见 backend/config.py，音色按角色配置见 backend/characters.py）
+      LLM_MODEL: "${LLM_MODEL:-qwen-plus}"
+      ASR_MODEL: "${ASR_MODEL:-paraformer-realtime-v2}"
+      TTS_MODEL: "${TTS_MODEL:-cosyvoice-v2}"
+      # 同源部署无需跨域；如前端单独域名访问，在此填写允许来源（逗号分隔）
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:8100}"
+    volumes:
+      # 持久化运行时生成的 TTS 音频缓存
+      - tts-data:/app/static
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8100/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  tts-data:

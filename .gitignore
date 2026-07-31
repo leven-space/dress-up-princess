@@ -19,3 +19,8 @@ raw_assets/final_preview.jpg
 raw_assets/browser_*.png
 raw_assets/shot_*.png
 tmp_verify_*.png
+
+# Docker 镜像导出产物（体积大，构建时再生成）
+*.tar
+*.tar.gz
+.skopeo-tmp/

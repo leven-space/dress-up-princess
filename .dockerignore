@@ -1,0 +1,32 @@
+# 依赖与虚拟环境（镜像内重新安装）
+**/node_modules
+backend/.venv
+**/__pycache__
+**/*.pyc
+
+# 前端构建产物（镜像内重新构建）
+dist
+
+# 后端运行期产物（运行时再生成；持久化改用 volume）
+backend/static
+backend/runs
+
+# 素材生产源与脚本（仅本地生成素材用，运行镜像不需要）
+raw_assets
+scripts
+
+# 本地密钥与环境文件
+**/.env
+*.log
+
+# 版本控制与 IDE
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# 临时验证图与导出产物
+tmp_verify_*.png
+*.tar
+*.tar.gz

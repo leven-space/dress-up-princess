@@ -22,9 +22,14 @@ ASR_SAMPLE_RATE: int = 16000
 TTS_MODEL: str = os.getenv("TTS_MODEL", "cosyvoice-v2")
 
 # ---- CORS ----
+# 开发时前后端分离（vite 5180）；Docker 同源部署时前端由 FastAPI 托管（无需跨域）。
+# 若前端单独域名访问，通过 ALLOWED_ORIGINS 环境变量（逗号分隔）覆盖。
 ALLOWED_ORIGINS: list = [
     o.strip()
-    for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180").split(",")
+    for o in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5180,http://127.0.0.1:5180,http://localhost:8100",
+    ).split(",")
     if o.strip()
 ]
 

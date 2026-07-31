@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -98,6 +99,13 @@ def voice_chat(
         "audio_url": audio_url,
         "character": character.name,
     }
+
+
+# ---- 生产部署：托管已构建的前端 SPA（存在 frontend_dist 时，与 API 同源）----
+# 必须在所有 /api 与 /static 路由注册之后再挂载根路径，避免抢占接口路由。
+_FRONTEND_DIST = Path(__file__).resolve().parent / "frontend_dist"
+if _FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="spa")
 
 
 if __name__ == "__main__":

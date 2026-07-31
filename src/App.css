@@ -66,6 +66,7 @@ body {
 }
 
 .action-btn {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -99,6 +100,31 @@ body {
   background: linear-gradient(135deg, #9ec9ff, #6fa5ff);
 }
 
+.action-btn.save {
+  background: linear-gradient(135deg, #ffd08a, #ff9f43);
+}
+
+.action-btn.album {
+  background: linear-gradient(135deg, #c7a2ff, #9a6fff);
+}
+
+.action-btn .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ff4f8b;
+  border: 2px solid #fff;
+  font-size: 13px;
+  line-height: 1;
+}
+
 /* ---------- 主区：左舞台 + 右面板 ---------- */
 
 .app-main {
@@ -108,14 +134,20 @@ body {
   gap: clamp(12px, 2vw, 28px);
 }
 
-.stage {
+.stage-wrap {
   flex: 0 0 44%;
   min-width: 0;
+  position: relative;
+  display: flex;
+}
+
+.stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
   border-radius: 28px;
   border: 4px solid #fff;
-  background:
-    url('/assets/ui/scene_bg.png') center / cover no-repeat,
-    linear-gradient(180deg, #ffe9f4, #fdf3ff);
+  background: linear-gradient(180deg, #ffe9f4, #fdf3ff);
   box-shadow: 0 10px 30px rgba(214, 150, 200, 0.28);
   overflow: hidden;
   display: flex;
@@ -123,8 +155,19 @@ body {
   justify-content: center;
 }
 
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .stage-inner {
   position: relative;
+  z-index: 1;
   aspect-ratio: 1024 / 1536;
   height: 96%;
   max-width: 96%;
@@ -259,6 +302,444 @@ body {
   }
 }
 
+/* ---------- 场景切换条 ---------- */
+
+.scene-switcher {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: clamp(6px, 1vw, 12px);
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(150, 110, 180, 0.28);
+  max-width: 94%;
+  overflow-x: auto;
+}
+
+.scene-chip {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(150, 110, 180, 0.3);
+  transition: transform 0.15s ease, border-color 0.2s;
+}
+
+.scene-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scene-chip.active {
+  border-color: #ff6fa5;
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 6px 16px rgba(255, 111, 165, 0.5);
+}
+
+.scene-chip:active {
+  transform: scale(0.92);
+}
+
+/* ---------- 人物切换（舞台左侧竖列头像） ---------- */
+
+.model-switcher {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 12px);
+  padding: 12px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(150, 110, 180, 0.28);
+  max-height: 80%;
+  overflow-y: auto;
+}
+
+.model-chip {
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: #ffeef7;
+  box-shadow: 0 2px 6px rgba(150, 110, 180, 0.3);
+  transition: transform 0.15s ease, border-color 0.2s;
+}
+
+.model-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.model-chip.active {
+  border-color: #ff6fa5;
+  transform: translateX(4px) scale(1.08);
+  box-shadow: 0 6px 16px rgba(255, 111, 165, 0.5);
+}
+
+.model-chip:active {
+  transform: scale(0.92);
+}
+
+/* ---------- 缩略舞台（相册预览复用 Stage） ---------- */
+
+.stage--thumb {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  border-width: 3px;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* ---------- 相册模态 ---------- */
+
+.gallery-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vh, 32px);
+  background: rgba(80, 50, 90, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.gallery-panel {
+  width: min(1000px, 96%);
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2.4vh, 26px);
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fff6fb, #f3f0ff);
+  box-shadow: 0 20px 50px rgba(120, 80, 140, 0.4);
+}
+
+.gallery-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.gallery-head h2 {
+  font-size: clamp(22px, 3.2vh, 30px);
+  color: #ff6fa5;
+  text-shadow: 0 2px 0 #fff;
+}
+
+.gallery-close {
+  margin-left: auto;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: #ffd3e6;
+  color: #ff5f9a;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gallery-close:active {
+  transform: scale(0.9);
+}
+
+.gallery-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #b083b0;
+  font-size: clamp(16px, 2.4vh, 22px);
+  font-weight: 700;
+  padding: 40px 0;
+}
+
+.gallery-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: clamp(12px, 2vh, 20px);
+  padding: 4px;
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 12px rgba(190, 160, 210, 0.24);
+}
+
+.gallery-thumb {
+  position: relative;
+  aspect-ratio: 1024 / 1536;
+  display: flex;
+}
+
+.gallery-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gallery-btn {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.gallery-btn:active {
+  transform: scale(0.93);
+}
+
+.gallery-btn.load {
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+}
+
+.gallery-btn.del {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  background: rgba(150, 120, 170, 0.35);
+  color: #6a4f7a;
+}
+
+/* ---------- 保存提示 toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: rgba(60, 40, 70, 0.9);
+  color: #fff;
+  font-size: clamp(16px, 2.4vh, 20px);
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(80, 50, 90, 0.4);
+  animation: toast-in 0.25s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------- 语音对话：角色气泡 + 麦克风 ---------- */
+
+.chat-bubble {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 86%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 18px 12px;
+  border-radius: 22px;
+  border: 3px solid #fff;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 18px rgba(150, 110, 180, 0.3);
+  pointer-events: none;
+}
+
+.chat-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.88);
+}
+
+.chat-name {
+  font-size: clamp(13px, 1.9vh, 16px);
+  font-weight: 800;
+  color: #ff6fa5;
+}
+
+.chat-heard {
+  font-size: clamp(12px, 1.7vh, 14px);
+  color: #a58cb8;
+}
+
+.chat-text {
+  font-size: clamp(15px, 2.2vh, 19px);
+  font-weight: 700;
+  color: #6a4f7a;
+  line-height: 1.45;
+}
+
+.chat-bubble.speaking .chat-text {
+  animation: bubble-pop 0.3s ease;
+}
+
+@keyframes bubble-pop {
+  0% {
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.voice-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 88px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.handsfree-toggle {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #a06b9a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(150, 110, 180, 0.25);
+}
+
+.handsfree-toggle.on {
+  background: linear-gradient(135deg, #9be8b0, #4ecb7d);
+  color: #fff;
+}
+
+.handsfree-toggle:active {
+  transform: scale(0.92);
+}
+
+.mic-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mic-ripple {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(78, 203, 125, 0.35);
+  transition: transform 0.1s linear;
+  pointer-events: none;
+}
+
+.mic-button {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  font-size: 32px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(255, 111, 165, 0.45);
+  touch-action: none;
+  transition: transform 0.15s ease, background 0.2s;
+}
+
+.mic-button:active {
+  transform: scale(0.92);
+}
+
+.mic-button.recording {
+  background: linear-gradient(135deg, #ff8f8f, #ff4f4f);
+  animation: mic-breathe 1s ease-in-out infinite;
+}
+
+.mic-button.thinking {
+  background: linear-gradient(135deg, #d9c2f2, #b18ae0);
+  cursor: wait;
+}
+
+.mic-button.speaking {
+  background: linear-gradient(135deg, #9ec9ff, #6fa5ff);
+  animation: mic-breathe 1.4s ease-in-out infinite;
+}
+
+.mic-button.handsfree {
+  opacity: 0.85;
+}
+
+@keyframes mic-breathe {
+  0%,
+  100% {
+    box-shadow: 0 6px 16px rgba(255, 111, 165, 0.45);
+  }
+  50% {
+    box-shadow: 0 6px 28px rgba(255, 80, 120, 0.75);
+  }
+}
+
+.mic-hint {
+  max-width: 130px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #8a6fa0;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+
 /* ---------- 校准模式 ---------- */
 
 .calibrator {
@@ -305,7 +786,7 @@ body {
     flex-direction: column;
   }
 
-  .stage {
+  .stage-wrap {
     flex: 1 1 52%;
     min-height: 0;
   }
@@ -322,5 +803,51 @@ body {
 
   .category-tab {
     min-height: 72px;
+  }
+
+  /* 竖屏舞台矮：麦克风缩小、提示隐藏，避免遮挡人物 */
+  .voice-controls {
+    bottom: 80px;
+    gap: 6px;
+  }
+
+  /* 竖屏人物头像缩小 */
+  .model-chip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .model-switcher {
+    padding: 8px 6px;
+  }
+
+  .mic-button,
+  .mic-ripple {
+    width: 60px;
+    height: 60px;
+  }
+
+  .mic-button {
+    font-size: 26px;
+  }
+
+  .mic-hint {
+    display: none;
+  }
+}
+
+/* ---------- 窄屏：顶栏按钮仅显图标 ---------- */
+
+@media (max-width: 720px) {
+  .action-btn {
+    padding: 8px 14px;
+  }
+
+  .action-btn .btn-label {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 10px;
   }
 }

@@ -5,6 +5,11 @@ dist
 .env
 raw_assets/dressed_originals
 
+# 后端运行时产物
+backend/__pycache__/
+backend/static/
+backend/runs/
+
 # 排查/预览用的临时图（非构建源素材）
 raw_assets/test/
 raw_assets/*_check.jpg
@@ -13,3 +18,4 @@ raw_assets/hair4_*.jpg
 raw_assets/final_preview.jpg
 raw_assets/browser_*.png
 raw_assets/shot_*.png
+tmp_verify_*.png

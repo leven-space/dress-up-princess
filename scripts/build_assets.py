@@ -72,6 +72,32 @@ def draw_reset_icon(path: str):
     img.save(path)
 
 
+def draw_save_icon(path: str):
+    """Camera icon for the save button."""
+    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # camera body + viewfinder bump
+    d.rounded_rectangle([40, 96, 216, 208], 26, fill="white")
+    d.rounded_rectangle([96, 68, 160, 104], 12, fill="white")
+    # lens (hollow: punch background color ring by drawing inner accent)
+    d.ellipse([104, 118, 168, 182], fill=(255, 111, 165))
+    d.ellipse([120, 134, 152, 166], fill="white")
+    img.save(path)
+
+
+def draw_album_icon(path: str):
+    """Stacked photos icon for the album button."""
+    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # back photo (tilted look via offset), front photo
+    d.rounded_rectangle([56, 40, 200, 168], 18, fill=(255, 200, 224))
+    d.rounded_rectangle([40, 80, 208, 216], 20, fill="white", outline=(255, 111, 165), width=8)
+    # a little mountain + sun inside the front photo
+    d.ellipse([64, 100, 96, 132], fill=(255, 196, 120))
+    d.polygon([(72, 196), (128, 128), (184, 196)], fill=(160, 210, 170))
+    img.save(path)
+
+
 def draw_scene_bg(path: str):
     """Dreamy pastel backdrop with soft stars and hearts."""
     w, h = 1200, 1600
@@ -97,6 +123,20 @@ def draw_scene_bg(path: str):
                    (x - s * 0.5, y + s * 0.15), (x - s, y - s * 0.3),
                    (x - s * 0.35, y - s * 0.3)], fill=c)
     img.save(path)
+
+
+def build_scene_thumbs():
+    """Generate 512px square thumbnails for each scene background."""
+    scenes_dir = os.path.join(PUB, "scenes")
+    thumbs_dir = os.path.join(scenes_dir, "thumbs")
+    os.makedirs(thumbs_dir, exist_ok=True)
+    for f in sorted(os.listdir(scenes_dir)):
+        if not f.endswith(".png"):
+            continue
+        im = Image.open(os.path.join(scenes_dir, f)).convert("RGB")
+        side = min(im.size)
+        im = im.crop((0, 0, side, side)).resize((512, 512), Image.LANCZOS)
+        im.save(os.path.join(thumbs_dir, f))
 
 
 def main():
@@ -129,6 +169,9 @@ def main():
 
     draw_random_icon(os.path.join(PUB, "ui", "icon_random.png"))
     draw_reset_icon(os.path.join(PUB, "ui", "icon_reset.png"))
+    draw_save_icon(os.path.join(PUB, "ui", "icon_save.png"))
+    draw_album_icon(os.path.join(PUB, "ui", "icon_album.png"))
+    build_scene_thumbs()
     scene = os.path.join(PUB, "ui", "scene_bg.png")
     if not os.path.exists(scene):
         draw_scene_bg(scene)

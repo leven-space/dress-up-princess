@@ -1,9 +1,14 @@
 import type { CSSProperties } from 'react'
 import { CATEGORIES, findItem } from '../data/items'
 import type { ItemOffset, Selection } from '../data/items'
+import type { Scene } from '../data/scenes'
+import type { Model } from '../data/models'
 
 interface StageProps {
   selection: Selection
+  scene: Scene
+  model: Model
+  variant?: 'main' | 'thumb'
   devOffsets?: Record<string, ItemOffset>
 }
 
@@ -16,11 +21,12 @@ const layerStyle = (offset?: ItemOffset): CSSProperties => {
   }
 }
 
-export default function Stage({ selection, devOffsets }: StageProps) {
+export default function Stage({ selection, scene, model, variant = 'main', devOffsets }: StageProps) {
   return (
-    <div className="stage">
+    <div className={`stage${variant === 'thumb' ? ' stage--thumb' : ''}`}>
+      <img className="stage-bg" src={scene.bg} alt="" draggable={false} />
       <div className="stage-inner">
-        <img className="stage-layer" style={{ zIndex: 1 }} src="/assets/base.png" alt="小女孩" draggable={false} />
+        <img className="stage-layer" style={{ zIndex: 1 }} src={model.base} alt={model.name} draggable={false} />
         {CATEGORIES.map((cat) => {
           const id = selection[cat.key]
           if (!id) return null

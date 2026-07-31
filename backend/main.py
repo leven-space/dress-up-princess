@@ -1,0 +1,106 @@
+"""小公主换装屋 后端：FastAPI 语音对话接口。"""
+from __future__ import annotations
+
+import logging
+
+from fastapi import FastAPI, File, Form, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+import asr
+import llm
+import tts
+from characters import CHARACTERS, find_character
+from config import ALLOWED_ORIGINS, STATIC_DIR, check_dashscope_key
+
+logging.basicConfig(level=logging.INFO)
+
+app = FastAPI(title="Dress Up Princess Voice")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# 上传音频限制：15s 录音约 480KB，5MB 足够宽裕
+MAX_AUDIO_BYTES = 5 * 1024 * 1024
+# 仅允许的音频扩展名（防止 filename 注入临时文件路径）
+ALLOWED_AUDIO_EXTS = {"wav", "webm", "ogg", "mp3", "m4a"}
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    text: str
+    character_id: str = ""
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "dashscope_ready": check_dashscope_key()}
+
+
+@app.get("/api/characters")
+def list_characters():
+    """角色列表（供调试/前端核对）。"""
+    return {
+        "characters": [
+            {"id": c.id, "name": c.name, "voice": c.voice, "greeting": c.greeting}
+            for c in CHARACTERS.values()
+        ]
+    }
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest):
+    """文字对话（调试/验证用）：LLM → TTS。"""
+    character = find_character(req.character_id)
+    reply_text = llm.chat(req.session_id, req.text, character)
+    audio_url = tts.synthesize(reply_text, character.voice)
+    return {"reply_text": reply_text, "audio_url": audio_url, "character": character.name}
+
+
+@app.post("/api/voice-chat")
+def voice_chat(
+    audio: UploadFile = File(...),
+    session_id: str = Form(...),
+    character_id: str = Form(""),
+):
+    """语音对话：ASR → LLM（角色人设）→ TTS（角色音色）一次完成。"""
+    character = find_character(character_id)
+    audio_bytes = audio.file.read(MAX_AUDIO_BYTES + 1)
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        return {
+            "asr_text": "",
+            "reply_text": "这段话太长啦，换短一点再试试好吗？",
+            "audio_url": None,
+            "character": character.name,
+        }
+    ext = (audio.filename or "").rsplit(".", 1)[-1].lower()
+    suffix = "." + ext if ext in ALLOWED_AUDIO_EXTS else ".wav"
+    asr_text = asr.recognize(audio_bytes, suffix=suffix)
+    if not asr_text:
+        return {
+            "asr_text": "",
+            "reply_text": "我没有听清呢，凑近一点再说一次好吗？",
+            "audio_url": None,
+            "character": character.name,
+        }
+    reply_text = llm.chat(session_id, asr_text, character)
+    audio_url = tts.synthesize(reply_text, character.voice)
+    return {
+        "asr_text": asr_text,
+        "reply_text": reply_text,
+        "audio_url": audio_url,
+        "character": character.name,
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8100)

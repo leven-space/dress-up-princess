@@ -5,6 +5,7 @@ Usage:
   gen_assets.py base                 # text-to-image base character -> raw_assets/base_raw.png
   gen_assets.py dressed [id ...]     # edit base into dressed variants (default: all 20)
   gen_assets.py bg                   # scene background -> public/assets/ui/scene_bg.png
+  gen_assets.py chars [id ...]       # edit base into extra characters -> raw_assets/chars/
 
 Requires .env with DASHSCOPE_API_KEY. Models overridable via T2I_MODEL / EDIT_MODEL env.
 """
@@ -69,6 +70,19 @@ DRESSED_PROMPTS = {
     "accessory_4": f"给她斜挎一个橙色的小挎包，包带从左肩到右侧胯部，包上有黄色圆扣。{KEEP}",
 }
 
+# 额外人物：在底图上只改肤色/发色/五官，姿势轮廓与浅粉背心短裤完全不变，
+# 这样现有全幅服装图层可直接通用（发型保持贴头短发，可被发型图层完整覆盖）。
+CHAR_KEEP = (
+    "重要：人物姿势、身体轮廓、手臂和腿的位置、浅粉色无袖背心和短裤、"
+    "贴头短发的发型轮廓、画风、纯白背景都保持完全不变，只改要求的部分。"
+)
+
+CHAR_PROMPTS = {
+    "girl_2": f"把她的皮肤换成健康的小麦棕色，头发换成黑色的贴头短发，眼睛换成深棕色。{CHAR_KEEP}",
+    "girl_3": f"把她的头发换成金黄色的贴头短发，眼睛换成蓝色，脸颊上加几颗浅浅的小雀斑。{CHAR_KEEP}",
+    "girl_4": f"把她的头发换成淡薰衣草紫色的贴头短发，眼睛换成紫色，皮肤白皙。{CHAR_KEEP}",
+}
+
 BG_PROMPT = (
     f"{STYLE}。一张纯风景的空景背景图，用作游戏舞台的壁纸。画面内容："
     "柔和的粉紫渐变天空，飘着淡淡的云朵，点缀星星、流星和小爱心，"
@@ -76,6 +90,39 @@ BG_PROMPT = (
     "重要：画面中绝对不能出现任何人物、娃娃、脸、头部、五官或动物，"
     "只有天空、云、星星和城堡，没有任何文字。"
 )
+
+# 场景背景（纯空景，无人物）。每个描述均与 STYLE 拼接，共用 SCENE_NEGATIVE。
+SCENE_KEEP = "重要：画面中绝对不能出现任何人物、娃娃、脸、头部、五官或动物，没有任何文字，构图留出中间下方空间供放置主体。"
+SCENE_NEGATIVE = "人物,娃娃,人脸,头部,眼睛,五官,小女孩,男孩,动物,文字"
+
+SCENES = {
+    "sky": BG_PROMPT,
+    "garden": (
+        f"{STYLE}。一张纯风景的花园草地背景：阳光明媚的绿色草地，"
+        "盛开的粉色、黄色、白色小花，几棵圆润的小树，飞舞的蝶蝶，"
+        f"晴朗的蓝天和蓬松白云。色彩明亮柔和。{SCENE_KEEP}"
+    ),
+    "beach": (
+        f"{STYLE}。一张纯风景的海边沙滩背景：金色沙滩和温柔的海浪，"
+        "蓝色大海和地平线，几棵椰子树，暖暖的太阳，沙滩上有小贝壳和海星，"
+        f"天空有海鸥剔影和白云。色彩明亮清新。{SCENE_KEEP}"
+    ),
+    "castle": (
+        f"{STYLE}。一张纯内景的公主城堡大厅背景：粉色華丽的大厅，"
+        "高大的拱形窗户透入柔光，铺着红色地毯的台阶，头顶水晶吊灯，"
+        f"两侧精美的立柱和帷幔。华丽梦幻。{SCENE_KEEP}"
+    ),
+    "bedroom": (
+        f"{STYLE}。一张纯内景的可爱小女孩卧室背景：粉色的房间，一张带帷幔的小床，"
+        "阳光透过的窗户，架子上的玩具和绘本，墙上的挂画和小星星装饰，"
+        f"地上有柔软的地毯。温馨可爱。{SCENE_KEEP}"
+    ),
+    "snow": (
+        f"{STYLE}。一张纯风景的雪国星空背景：夜晚的白色雪地，天空有紫绿色极光和满天星星，"
+        "飘着雪花，远处有挂雪的松树剔影，冷色调的蓝紫色。"
+        f"宁静梦幻。{SCENE_KEEP}"
+    ),
+}
 
 
 def download(url: str, path: str):
@@ -137,11 +184,39 @@ def main():
         if failed:
             print("failed ids:", " ".join(failed))
 
+    if cmd in ("chars", "all"):
+        char_dir = os.path.join(RAW, "chars")
+        os.makedirs(char_dir, exist_ok=True)
+        if not os.path.exists(BASE_RAW):
+            sys.exit("请先生成底图: gen_assets.py base")
+        ids = sys.argv[2:] if cmd == "chars" and len(sys.argv) > 2 else list(CHAR_PROMPTS)
+        failed = []
+        for cid in ids:
+            out = os.path.join(char_dir, f"{cid}.png")
+            try:
+                edit(BASE_RAW, CHAR_PROMPTS[cid], out)
+            except Exception as e:  # noqa: BLE001
+                print("FAILED", cid, e)
+                failed.append(cid)
+            time.sleep(1)
+        if failed:
+            print("failed ids:", " ".join(failed))
+
     if cmd in ("bg", "all"):
-        out = os.path.join(ROOT, "public", "assets", "ui", "scene_bg.png")
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        t2i(BG_PROMPT, out, size="1024*1024",
-            negative="人物,娃娃,人脸,头部,眼睛,五官,小女孩,男孩,动物,文字")
+        scene_dir = os.path.join(ROOT, "public", "assets", "scenes")
+        os.makedirs(scene_dir, exist_ok=True)
+        ids = sys.argv[2:] if cmd == "bg" and len(sys.argv) > 2 else list(SCENES)
+        failed = []
+        for sid in ids:
+            out = os.path.join(scene_dir, f"{sid}.png")
+            try:
+                t2i(SCENES[sid], out, size="1024*1024", negative=SCENE_NEGATIVE)
+            except Exception as e:  # noqa: BLE001
+                print("FAILED", sid, e)
+                failed.append(sid)
+            time.sleep(1)
+        if failed:
+            print("failed ids:", " ".join(failed))
 
 
 if __name__ == "__main__":

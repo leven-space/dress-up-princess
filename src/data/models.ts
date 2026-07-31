@@ -1,0 +1,28 @@
+// 可更换的人物清单：每个人物一张全幅底图（与服装图层同尺寸对齐）与头像缩略图。
+// 底图通过 gen_assets.py chars 在原底图上仅改肤色/发色生成，姿势轮廓一致，服装图层通用。
+
+export interface Model {
+  id: string
+  name: string
+  base: string
+  thumb: string
+}
+
+const model = (id: string, name: string): Model => ({
+  id,
+  name,
+  base: `/assets/chars/${id}.png`,
+  thumb: `/assets/chars/thumbs/${id}.png`,
+})
+
+export const MODELS: Model[] = [
+  model('girl_1', '桃桃'),
+  model('girl_2', '可可'),
+  model('girl_3', '阳阳'),
+  model('girl_4', '薇薇'),
+]
+
+export const DEFAULT_MODEL = MODELS[0].id
+
+export const findModel = (id: string): Model =>
+  MODELS.find((m) => m.id === id) ?? MODELS[0]

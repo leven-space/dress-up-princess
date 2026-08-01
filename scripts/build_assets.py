@@ -22,6 +22,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw_assets")
 PUB = os.path.join(ROOT, "public", "assets")
 
+# 发型图层需要与游戏中的无发 scalp 底图对齐，因此以 girl_1_bald.png 作为差分基准，
+# 确保提取到完整的发型轮廓（否则丸子头/俏短发等会出现头皮露白）。
+BALD_REF = os.path.join(RAW, "chars", "girl_1_bald.png")
+
 ICON_FROM_THUMB = {
     "icon_hair": "hair_1",
     "icon_top": "top_1",
@@ -156,11 +160,13 @@ def main():
             continue
         item_id = f[:-4]
         kw = {"roi": ROI.get(item_id.rsplit("_", 1)[0])}
+        # 发型以 bald 底图做差分，才能得到完整发型轮廓；其他服饰保持原逻辑。
+        base_for_extract = BALD_REF if item_id.startswith("hair_") else os.path.join(RAW, "base_raw.png")
         if item_id.startswith("hair_"):
-            kw["drop_white"] = True  # 发型本身无白色，丢弃变短发型露出的白色背景光晕
+            kw["drop_white"] = True  # 丢弃可能残留的白色背景光晕
         kw.update(OVERRIDES.get(item_id, {}))
         extract(
-            os.path.join(RAW, "base_raw.png"),
+            base_for_extract,
             os.path.join(dressed_dir, f),
             os.path.join(PUB, "layers", f"{item_id}.png"),
             os.path.join(PUB, "thumbs", f"{item_id}.png"),

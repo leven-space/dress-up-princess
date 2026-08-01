@@ -47,6 +47,9 @@ export const ITEMS: DressItem[] = [
   item('hair', 2, '俏短发'),
   item('hair', 3, '长卷发'),
   item('hair', 4, '丸子头'),
+  item('hair', 5, '粉色麻花辫'),
+  item('hair', 6, '水蓝侧马尾'),
+  item('hair', 7, '糖果半扎丸子'),
 
   item('top', 1, '粉红T恤'),
   item('top', 2, '柠檬黄上衣'),

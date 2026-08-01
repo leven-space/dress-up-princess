@@ -26,7 +26,14 @@ export default function Stage({ selection, scene, model, variant = 'main', devOf
     <div className={`stage${variant === 'thumb' ? ' stage--thumb' : ''}`}>
       <img className="stage-bg" src={scene.bg} alt="" draggable={false} />
       <div className="stage-inner">
-        <img className="stage-layer" style={{ zIndex: 1 }} src={model.base} alt={model.name} draggable={false} />
+        {/* 装备发型时换用无发 scalp 底图，防止人物自带发色从发型图层缝隙中透出 */}
+        <img
+          className="stage-layer"
+          style={{ zIndex: 1 }}
+          src={selection.hair ? model.base_bald : model.base}
+          alt={model.name}
+          draggable={false}
+        />
         {CATEGORIES.map((cat) => {
           const id = selection[cat.key]
           if (!id) return null

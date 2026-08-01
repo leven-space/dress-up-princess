@@ -101,6 +101,16 @@ CHAR_PROMPTS = {
     "girl_4": f"把她的头发换成淡薰衣草紫色的贴头短发，眼睛换成紫色，皮肤白皙。{CHAR_KEEP}",
 }
 
+# 无发 scalp 底图：用于角色装备发型时替换带发色的基础底图，避免底层发色透出。
+BALD_KEEP = (
+    "重要：人物姿势、身体轮廓、手臂和腿的位置、浅粉色无袖背心和短裤、"
+    "五官表情、皮肤颜色、画风、纯白背景都保持完全不变，只把头发改为与肤色一致的光滑头皮。"
+)
+
+BALD_PROMPT = f"把她的头发全部去掉，露出与肤色一致的干净头皮，头顶只有紧贴头皮的极短发茬，看不出明显发色。{BALD_KEEP}"
+
+BALD_IDS = ["girl_1", "girl_2", "girl_3", "girl_4"]
+
 BG_PROMPT = (
     f"{STYLE}。一张纯风景的空景背景图，用作游戏舞台的壁纸。画面内容："
     "柔和的粉紫渐变天空，飘着淡淡的云朵，点缀星星、流星和小爱心，"
@@ -213,6 +223,23 @@ def main():
             out = os.path.join(char_dir, f"{cid}.png")
             try:
                 edit(BASE_RAW, CHAR_PROMPTS[cid], out)
+            except Exception as e:  # noqa: BLE001
+                print("FAILED", cid, e)
+                failed.append(cid)
+            time.sleep(1)
+        if failed:
+            print("failed ids:", " ".join(failed))
+
+    if cmd in ("bald", "all"):
+        char_dir = os.path.join(RAW, "chars")
+        os.makedirs(char_dir, exist_ok=True)
+        ids = sys.argv[2:] if cmd == "bald" and len(sys.argv) > 2 else BALD_IDS
+        failed = []
+        for cid in ids:
+            src = BASE_RAW if cid == "girl_1" else os.path.join(char_dir, f"{cid}.png")
+            out = os.path.join(char_dir, f"{cid}_bald.png")
+            try:
+                edit(src, BALD_PROMPT, out)
             except Exception as e:  # noqa: BLE001
                 print("FAILED", cid, e)
                 failed.append(cid)

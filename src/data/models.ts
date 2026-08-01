@@ -4,7 +4,8 @@
 export interface Model {
   id: string
   name: string
-  base: string
+  base: string        // 默认底图（含人物原生发色）
+  base_bald: string   // 无发 scalp 底图，装备发型时使用，避免底层发色透出
   thumb: string
 }
 
@@ -12,6 +13,7 @@ const model = (id: string, name: string): Model => ({
   id,
   name,
   base: `/assets/chars/${id}.png`,
+  base_bald: `/assets/chars/${id}_bald.png`,
   thumb: `/assets/chars/thumbs/${id}.png`,
 })
 

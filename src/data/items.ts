@@ -52,21 +52,34 @@ export const ITEMS: DressItem[] = [
   item('top', 2, '柠檬黄上衣'),
   item('top', 3, '天蓝卫衣'),
   item('top', 4, '草莓毛衣'),
+  item('top', 5, '酷洛米卫衣'),
+  item('top', 6, '小猫上衣'),
+  item('top', 7, '彩虹云朵衫'),
 
   item('skirt', 1, '蓬蓬纱裙'),
   item('skirt', 2, '牛仔短裙'),
   item('skirt', 3, '花朵长裙'),
   item('skirt', 4, '彩虹短裙'),
+  item('skirt', 5, '酷洛米蓬蓬裙'),
+  item('skirt', 6, '星空蓬蓬裙'),
+  item('skirt', 7, '云朵雨滴裙'),
 
   item('shoes', 1, '红色小皮鞋'),
   item('shoes', 2, '小白运动鞋'),
   item('shoes', 3, '粉色雨靴'),
   item('shoes', 4, '芭蕾舞鞋'),
+  item('shoes', 5, '酷洛米厚底鞋'),
+  item('shoes', 6, '兔兔拖鞋'),
+  item('shoes', 7, '太阳小雨靴'),
 
   item('accessory', 1, '小皇冠'),
   item('accessory', 2, '蝴蝶结发夹'),
   item('accessory', 3, '珍珠项链'),
   item('accessory', 4, '小挎包'),
+  item('accessory', 5, '酷洛米帽'),
+  item('accessory', 6, '小熊耳朵'),
+  item('accessory', 7, '云朵彩虹夹'),
+  item('accessory', 8, '星星发夹'),
 ]
 
 export const itemsOf = (category: Category): DressItem[] =>

@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { useVoiceChat } from '../hooks/useVoiceChat'
 import type { VoiceStatus } from '../hooks/useVoiceChat'
+import { useVoiceSettings } from '../hooks/useVoiceSettings'
+import VoicePicker from './VoicePicker'
+import { findCharacter } from '../data/characters'
 
 interface VoiceChatProps {
   characterId: string
@@ -30,17 +33,35 @@ interface Pos {
 /** 浮在舞台上的语音对话：可自由拖动的悬浮麦克风（按住说话 / 免手持）。不显示气泡，避免遮挡换装效果。 */
 export default function VoiceChat({ characterId }: VoiceChatProps) {
   const {
+    catalog,
+    catalogError,
+    loadingCatalog,
+    loadCatalog,
+    voiceOf,
+    isCustom,
+    setVoice,
+    resetVoice,
+  } = useVoiceSettings()
+  const voice = voiceOf(characterId)
+
+  const {
     status,
     handsFree,
     micLevel,
     startRecording,
     stopRecording,
     toggleHandsFree,
-  } = useVoiceChat(characterId)
+  } = useVoiceChat(characterId, voice)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ dx: number; dy: number } | null>(null)
   const [pos, setPos] = useState<Pos | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  const openPicker = () => {
+    setPickerOpen(true)
+    void loadCatalog()
+  }
 
   const onHandleDown = (e: React.PointerEvent) => {
     e.preventDefault()
@@ -75,59 +96,83 @@ export default function VoiceChat({ characterId }: VoiceChatProps) {
   }
 
   return (
-    <div
-      ref={rootRef}
-      className="voice-controls"
-      style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
-    >
+    <>
       <div
-        className="voice-drag-handle"
-        onPointerDown={onHandleDown}
-        onPointerMove={onHandleMove}
-        onPointerUp={onHandleUp}
-        onPointerCancel={onHandleUp}
-        title="拖动我可以移动"
-        aria-label="拖动移动麦克风"
+        ref={rootRef}
+        className="voice-controls"
+        style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
       >
-        ⠿
-      </div>
-      <button
-        className={`handsfree-toggle ${handsFree ? 'on' : ''}`}
-        onClick={toggleHandsFree}
-        aria-label="免手持聊天"
-      >
-        {handsFree ? '自由聊 开' : '自由聊 关'}
-      </button>
-      <div className="mic-wrap">
-        {handsFree && (status === 'listening' || status === 'recording') && (
-          <span
-            className="mic-ripple"
-            style={{ transform: `scale(${1 + micLevel * 0.9})` }}
-          />
-        )}
-        <button
-          className={`mic-button ${status} ${handsFree ? 'handsfree' : ''}`}
-          disabled={status === 'thinking' || handsFree}
-          onPointerDown={(e) => {
-            e.preventDefault()
-            if (!handsFree) void startRecording()
-          }}
-          onPointerUp={(e) => {
-            e.preventDefault()
-            if (!handsFree) void stopRecording()
-          }}
-          onPointerLeave={() => {
-            if (!handsFree && status === 'recording') void stopRecording()
-          }}
-          onContextMenu={(e) => e.preventDefault()}
-          aria-label="按住说话"
+        <div
+          className="voice-drag-handle"
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={onHandleUp}
+          onPointerCancel={onHandleUp}
+          title="拖动我可以移动"
+          aria-label="拖动移动麦克风"
         >
-          {status === 'recording' ? '🔴' : status === 'listening' ? '👂' : '🎤'}
+          ⠿
+        </div>
+        <button
+          className={`handsfree-toggle ${handsFree ? 'on' : ''}`}
+          onClick={toggleHandsFree}
+          aria-label="免手持聊天"
+        >
+          {handsFree ? '自由聊 开' : '自由聊 关'}
         </button>
+        <button
+          className={`voice-pick-btn ${isCustom(characterId) ? 'custom' : ''}`}
+          onClick={openPicker}
+          aria-label="挑选声音"
+        >
+          🎵 挑声音
+        </button>
+        <div className="mic-wrap">
+          {handsFree && (status === 'listening' || status === 'recording') && (
+            <span
+              className="mic-ripple"
+              style={{ transform: `scale(${1 + micLevel * 0.9})` }}
+            />
+          )}
+          <button
+            className={`mic-button ${status} ${handsFree ? 'handsfree' : ''}`}
+            disabled={status === 'thinking' || handsFree}
+            onPointerDown={(e) => {
+              e.preventDefault()
+              if (!handsFree) void startRecording()
+            }}
+            onPointerUp={(e) => {
+              e.preventDefault()
+              if (!handsFree) void stopRecording()
+            }}
+            onPointerLeave={() => {
+              if (!handsFree && status === 'recording') void stopRecording()
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            aria-label="按住说话"
+          >
+            {status === 'recording' ? '🔴' : status === 'listening' ? '👂' : '🎤'}
+          </button>
+        </div>
+        <span className="mic-hint">
+          {handsFree ? HANDSFREE_HINT[status] : STATUS_HINT[status]}
+        </span>
       </div>
-      <span className="mic-hint">
-        {handsFree ? HANDSFREE_HINT[status] : STATUS_HINT[status]}
-      </span>
-    </div>
+
+      {pickerOpen && (
+        <VoicePicker
+          characterName={findCharacter(characterId).name}
+          currentVoice={voice}
+          isCustom={isCustom(characterId)}
+          catalog={catalog}
+          loading={loadingCatalog}
+          error={catalogError}
+          onRetry={() => void loadCatalog()}
+          onSelect={(v) => setVoice(characterId, v)}
+          onReset={() => resetVoice(characterId)}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+    </>
   )
 }

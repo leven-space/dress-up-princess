@@ -10,8 +10,11 @@ export interface VoiceReply {
   text: string // 角色回复文本
 }
 
-/** 与场景角色语音对话：支持按住说话与免手持（VAD 自动断句），同一 session 多轮。 */
-export function useVoiceChat(characterId: string) {
+/**
+ * 与场景角色语音对话：支持按住说话与免手持（VAD 自动断句），同一 session 多轮。
+ * voice 为手动指定的音色 id，留空则由后端用角色默认音色。
+ */
+export function useVoiceChat(characterId: string, voice = '') {
   const [status, setStatus] = useState<VoiceStatus>('idle')
   const [reply, setReply] = useState<VoiceReply | null>(null)
   const [handsFree, setHandsFree] = useState(false)
@@ -24,6 +27,9 @@ export function useVoiceChat(characterId: string) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const characterRef = useRef(characterId)
   characterRef.current = characterId
+  // 用 ref 读音色：录音过程中改音色也能立刻用上，且不会让回调重新创建
+  const voiceRef = useRef(voice)
+  voiceRef.current = voice
 
   /** 停止当前回放并解绑回调，避免过期 onended 破坏状态机。 */
   const stopPlayback = useCallback(() => {
@@ -74,7 +80,12 @@ export function useVoiceChat(characterId: string) {
       setStatus('thinking')
       const sentCharacter = characterRef.current
       try {
-        const result = await sendVoiceChat(sessionId.current, blob, sentCharacter)
+        const result = await sendVoiceChat(
+          sessionId.current,
+          blob,
+          sentCharacter,
+          voiceRef.current,
+        )
         // 等待期间切换了场景角色：丢弃旧角色的回复，避免声音/文案串台
         if (characterRef.current !== sentCharacter) return
         setReply({ heard: result.asr_text ?? '', text: result.reply_text })

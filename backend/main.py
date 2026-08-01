@@ -14,7 +14,8 @@ from pydantic import BaseModel
 import asr
 import llm
 import tts
-from characters import CHARACTERS, find_character
+import voices
+from characters import CHARACTERS, Character, find_character
 from config import ALLOWED_ORIGINS, STATIC_DIR, check_dashscope_key
 
 logging.basicConfig(level=logging.INFO)
@@ -40,6 +41,12 @@ class ChatRequest(BaseModel):
     session_id: str
     text: str
     character_id: str = ""
+    voice: str = ""  # 手动指定的音色，留空则用角色默认
+
+
+def resolve_voice(character: Character, voice: str) -> str:
+    """确定本次合成用哪个音色：前端手选优先，非法值回退到角色默认。"""
+    return voice if voices.is_valid(voice) else character.voice
 
 
 @app.get("/api/health")
@@ -77,12 +84,32 @@ def list_characters():
     }
 
 
+@app.get("/api/voices")
+def list_voices():
+    """可选音色目录 + 各角色默认音色，供前端「手动设置音色」面板使用。"""
+    return {
+        "groups": voices.grouped(),
+        "defaults": {c.id: c.voice for c in CHARACTERS.values()},
+    }
+
+
+@app.post("/api/voice-preview")
+def voice_preview(voice: str = Form(...)):
+    """试听：用固定短句合成指定音色。命中缓存时不消耗额度。"""
+    if not voices.is_valid(voice):
+        return JSONResponse({"error": "未知音色"}, status_code=400)
+    audio_url = tts.synthesize(voices.PREVIEW_TEXT, voice)
+    if not audio_url:
+        return JSONResponse({"error": "合成失败，请稍后重试"}, status_code=502)
+    return {"voice": voice, "audio_url": audio_url}
+
+
 @app.post("/api/chat")
 def chat(req: ChatRequest):
     """文字对话（调试/验证用）：LLM → TTS。"""
     character = find_character(req.character_id)
     reply_text = llm.chat(req.session_id, req.text, character)
-    audio_url = tts.synthesize(reply_text, character.voice)
+    audio_url = tts.synthesize(reply_text, resolve_voice(character, req.voice))
     return {"reply_text": reply_text, "audio_url": audio_url, "character": character.name}
 
 
@@ -91,6 +118,7 @@ def voice_chat(
     audio: UploadFile = File(...),
     session_id: str = Form(...),
     character_id: str = Form(""),
+    voice: str = Form(""),
 ):
     """语音对话：ASR → LLM（角色人设）→ TTS（角色音色）一次完成。"""
     character = find_character(character_id)
@@ -113,7 +141,7 @@ def voice_chat(
             "character": character.name,
         }
     reply_text = llm.chat(session_id, asr_text, character)
-    audio_url = tts.synthesize(reply_text, character.voice)
+    audio_url = tts.synthesize(reply_text, resolve_voice(character, voice))
     return {
         "asr_text": asr_text,
         "reply_text": reply_text,

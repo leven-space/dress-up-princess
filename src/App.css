@@ -44,8 +44,8 @@ body {
 }
 
 .app-logo {
-  width: clamp(40px, 5.5vh, 56px);
-  height: clamp(40px, 5.5vh, 56px);
+  width: clamp(28px, 3.6vh, 38px);
+  height: clamp(28px, 3.6vh, 38px);
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(255, 150, 200, 0.4));
 }
@@ -306,19 +306,20 @@ body {
 
 .scene-switcher {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 2;
   display: flex;
-  gap: clamp(6px, 1vw, 12px);
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 12px);
+  padding: 12px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(6px);
   box-shadow: 0 4px 14px rgba(150, 110, 180, 0.28);
-  max-width: 94%;
-  overflow-x: auto;
+  max-height: 80%;
+  overflow-y: auto;
 }
 
 .scene-chip {
@@ -343,7 +344,7 @@ body {
 
 .scene-chip.active {
   border-color: #ff6fa5;
-  transform: translateY(-4px) scale(1.06);
+  transform: translateX(-4px) scale(1.08);
   box-shadow: 0 6px 16px rgba(255, 111, 165, 0.5);
 }
 
@@ -634,12 +635,34 @@ body {
 .voice-controls {
   position: absolute;
   right: 12px;
-  bottom: 88px;
+  top: 12px;
   z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+}
+
+.voice-drag-handle {
+  width: 44px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #b98fbf;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 2px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 3px 8px rgba(150, 110, 180, 0.25);
+}
+
+.voice-drag-handle:active {
+  cursor: grabbing;
 }
 
 .handsfree-toggle {
@@ -807,7 +830,7 @@ body {
 
   /* 竖屏舞台矮：麦克风缩小、提示隐藏，避免遮挡人物 */
   .voice-controls {
-    bottom: 80px;
+    top: 12px;
     gap: 6px;
   }
 
@@ -818,6 +841,16 @@ body {
   }
 
   .model-switcher {
+    padding: 8px 6px;
+  }
+
+  /* 竖屏场景缩略图缩小 */
+  .scene-chip {
+    width: 46px;
+    height: 46px;
+  }
+
+  .scene-switcher {
     padding: 8px 6px;
   }
 

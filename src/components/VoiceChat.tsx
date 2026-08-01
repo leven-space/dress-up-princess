@@ -1,4 +1,4 @@
-import { findCharacter } from '../data/characters'
+import { useRef, useState } from 'react'
 import { useVoiceChat } from '../hooks/useVoiceChat'
 import type { VoiceStatus } from '../hooks/useVoiceChat'
 
@@ -22,12 +22,15 @@ const HANDSFREE_HINT: Record<VoiceStatus, string> = {
   speaking: '我在说话啦',
 }
 
-/** 浮在舞台上的语音对话：顶部角色气泡 + 右下角麦克风（按住说话 / 免手持）。 */
+interface Pos {
+  left: number
+  top: number
+}
+
+/** 浮在舞台上的语音对话：可自由拖动的悬浮麦克风（按住说话 / 免手持）。不显示气泡，避免遮挡换装效果。 */
 export default function VoiceChat({ characterId }: VoiceChatProps) {
-  const character = findCharacter(characterId)
   const {
     status,
-    reply,
     handsFree,
     micLevel,
     startRecording,
@@ -35,55 +38,96 @@ export default function VoiceChat({ characterId }: VoiceChatProps) {
     toggleHandsFree,
   } = useVoiceChat(characterId)
 
-  const bubbleText = status === 'thinking' ? '想一想…' : reply ? reply.text : character.greeting
+  const rootRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{ dx: number; dy: number } | null>(null)
+  const [pos, setPos] = useState<Pos | null>(null)
+
+  const onHandleDown = (e: React.PointerEvent) => {
+    e.preventDefault()
+    const el = rootRef.current
+    const parent = el?.offsetParent as HTMLElement | null
+    if (!el || !parent) return
+    const rect = el.getBoundingClientRect()
+    dragRef.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const onHandleMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current
+    const el = rootRef.current
+    const parent = el?.offsetParent as HTMLElement | null
+    if (!drag || !el || !parent) return
+    const prect = parent.getBoundingClientRect()
+    const maxLeft = prect.width - el.offsetWidth
+    const maxTop = prect.height - el.offsetHeight
+    const left = Math.max(0, Math.min(e.clientX - prect.left - drag.dx, maxLeft))
+    const top = Math.max(0, Math.min(e.clientY - prect.top - drag.dy, maxTop))
+    setPos({ left, top })
+  }
+
+  const onHandleUp = (e: React.PointerEvent) => {
+    dragRef.current = null
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
+    }
+  }
 
   return (
-    <>
-      <div className={`chat-bubble ${status}`}>
-        <span className="chat-name">{character.name}</span>
-        {reply?.heard && <span className="chat-heard">你说：{reply.heard}</span>}
-        <p className="chat-text">{bubbleText}</p>
+    <div
+      ref={rootRef}
+      className="voice-controls"
+      style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
+    >
+      <div
+        className="voice-drag-handle"
+        onPointerDown={onHandleDown}
+        onPointerMove={onHandleMove}
+        onPointerUp={onHandleUp}
+        onPointerCancel={onHandleUp}
+        title="拖动我可以移动"
+        aria-label="拖动移动麦克风"
+      >
+        ⠿
       </div>
-
-      <div className="voice-controls">
+      <button
+        className={`handsfree-toggle ${handsFree ? 'on' : ''}`}
+        onClick={toggleHandsFree}
+        aria-label="免手持聊天"
+      >
+        {handsFree ? '自由聊 开' : '自由聊 关'}
+      </button>
+      <div className="mic-wrap">
+        {handsFree && (status === 'listening' || status === 'recording') && (
+          <span
+            className="mic-ripple"
+            style={{ transform: `scale(${1 + micLevel * 0.9})` }}
+          />
+        )}
         <button
-          className={`handsfree-toggle ${handsFree ? 'on' : ''}`}
-          onClick={toggleHandsFree}
-          aria-label="免手持聊天"
+          className={`mic-button ${status} ${handsFree ? 'handsfree' : ''}`}
+          disabled={status === 'thinking' || handsFree}
+          onPointerDown={(e) => {
+            e.preventDefault()
+            if (!handsFree) void startRecording()
+          }}
+          onPointerUp={(e) => {
+            e.preventDefault()
+            if (!handsFree) void stopRecording()
+          }}
+          onPointerLeave={() => {
+            if (!handsFree && status === 'recording') void stopRecording()
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label="按住说话"
         >
-          {handsFree ? '自由聊 开' : '自由聊 关'}
+          {status === 'recording' ? '🔴' : status === 'listening' ? '👂' : '🎤'}
         </button>
-        <div className="mic-wrap">
-          {handsFree && (status === 'listening' || status === 'recording') && (
-            <span
-              className="mic-ripple"
-              style={{ transform: `scale(${1 + micLevel * 0.9})` }}
-            />
-          )}
-          <button
-            className={`mic-button ${status} ${handsFree ? 'handsfree' : ''}`}
-            disabled={status === 'thinking' || handsFree}
-            onPointerDown={(e) => {
-              e.preventDefault()
-              if (!handsFree) void startRecording()
-            }}
-            onPointerUp={(e) => {
-              e.preventDefault()
-              if (!handsFree) void stopRecording()
-            }}
-            onPointerLeave={() => {
-              if (!handsFree && status === 'recording') void stopRecording()
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-            aria-label="按住说话"
-          >
-            {status === 'recording' ? '🔴' : status === 'listening' ? '👂' : '🎤'}
-          </button>
-        </div>
-        <span className="mic-hint">
-          {handsFree ? HANDSFREE_HINT[status] : STATUS_HINT[status]}
-        </span>
       </div>
-    </>
+      <span className="mic-hint">
+        {handsFree ? HANDSFREE_HINT[status] : STATUS_HINT[status]}
+      </span>
+    </div>
   )
 }

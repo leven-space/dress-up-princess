@@ -28,9 +28,9 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
 # ffmpeg：非 16k 单声道音频的转码兜底（前端默认已录标准 wav，可选但更健壮）
-# curl：容器健康检查用
+# curl：容器健康检查用；openssl：首次启动生成自签 HTTPS 证书（麦克风需要安全上下文）
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg curl \
+    && apt-get install -y --no-install-recommends ffmpeg curl openssl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -45,9 +45,12 @@ COPY backend/ ./
 # 放入构建好的前端静态资源，由 FastAPI 同源托管（main.py 检测 frontend_dist 目录）
 COPY --from=frontend /app/dist ./frontend_dist
 
-EXPOSE 8100
+RUN chmod +x /app/entrypoint.sh
+
+# 8100=HTTP（健康检查/降级访问），8443=HTTPS（麦克风语音需要）
+EXPOSE 8100 8443
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8100/api/health || exit 1
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8100"]
+CMD ["/app/entrypoint.sh"]

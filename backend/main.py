@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -45,12 +47,31 @@ def health():
     return {"ok": True, "dashscope_ready": check_dashscope_key()}
 
 
+@app.get("/cert")
+def download_cert():
+    """下载自签 HTTPS 证书（iPad/手机安装信任后，麦克风语音可用）。"""
+    cert = Path(os.environ.get("CERT_DIR", "/app/certs")) / "server.crt"
+    if not cert.is_file():
+        return JSONResponse({"error": "证书不存在（非 Docker HTTPS 部署模式）"}, status_code=404)
+    return FileResponse(
+        cert,
+        media_type="application/x-x509-ca-cert",
+        filename="dress-up-princess.crt",
+    )
+
+
 @app.get("/api/characters")
 def list_characters():
     """角色列表（供调试/前端核对）。"""
     return {
         "characters": [
-            {"id": c.id, "name": c.name, "voice": c.voice, "greeting": c.greeting}
+            {
+                "id": c.id,
+                "name": c.name,
+                "voice": c.voice,
+                "voice_desc": c.voice_desc,
+                "greeting": c.greeting,
+            }
             for c in CHARACTERS.values()
         ]
     }

@@ -40,7 +40,12 @@ npm run dev   # http://localhost:5180（已代理 /api 与 /static 到 8100）
 
 ## Docker 部署（绿联 NAS / arm64）
 
-适用于 ARM 架构的绿联 NAS（如 **DH4300 Plus**，瑞芯微 8 核 ARM64）。前后端打包为**单一镜像**，FastAPI 同源托管前端，只需暴露一个端口 `8100`。
+适用于 ARM 架构的绿联 NAS（如 **DH4300 Plus / DHP 系列**，瑞芯微 ARM64）。前后端打包为**单一镜像**，FastAPI 同源托管前端，暴露两个端口：
+
+| 端口 | 协议 | 用途 |
+|------|------|------|
+| `8100` | HTTP | 换装/相册可玩；受浏览器安全策略限制，**麦克风语音不可用** |
+| `8443` | HTTPS（自签证书） | 完整功能含语音对话，首次需在设备上信任证书 |
 
 ### 在 Mac（Apple Silicon）上构建镜像
 
@@ -64,12 +69,23 @@ gzip dress-up-princess-docker.tar   # 得到 dress-up-princess-docker.tar.gz
 
 1. 把 `dress-up-princess-docker.tar.gz`、`docker-compose.yml`、`.env.example` 上传到 NAS 同一目录。
 2. 加载镜像：`docker load -i dress-up-princess-docker.tar.gz`
-3. 配置密钥：`cp .env.example .env`，编辑填入 `DASHSCOPE_API_KEY`。
+3. 配置：`cp .env.example .env`，填入 `DASHSCOPE_API_KEY`，并把 `CERT_HOSTS` 设为 NAS 的局域网 IP（如 `CERT_HOSTS=192.168.31.100`，写入自签证书，语音必需）。
 4. 启动：`docker compose up -d`
-5. 浏览器访问 `http://<NAS-IP>:8100`。
+5. 换装体验：`http://<NAS-IP>:8100`；含语音完整体验：`https://<NAS-IP>:8443`。
+
+### 让麦克风语音在 iPad/手机上可用（一次性）
+
+浏览器只在安全上下文（HTTPS 或 localhost）开放录音，因此需要访问 8443 并信任自签证书：
+
+- **iPad / iPhone (Safari)**：
+  1. Safari 打开 `https://<NAS-IP>:8443/cert` 下载证书，允许下载描述文件；
+  2. 设置 → 通用 → VPN与设备管理 → 安装该描述文件；
+  3. 设置 → 通用 → 关于本机 → 证书信任设置 → 打开对 `dress-up-princess` 的完全信任；
+  4. 重新打开 `https://<NAS-IP>:8443`，首次点麦克风时允许录音。
+- **桌面 Chrome/Edge**：访问 8443 时点「高级 → 继续前往」即可；或同样安装信任证书去掉警告。
+- 证书持久化在 `cert-data` 卷，重建容器不换证书；修改 `CERT_HOSTS`（如 NAS 换 IP）后需 `docker compose down && docker volume rm <项目>_cert-data` 再起，设备重新信任。
 
 > 换装、场景、相册为纯前端功能，未配 `DASHSCOPE_API_KEY` 也能正常玩；仅语音对话在缺 key 时走降级文案。TTS 音频缓存持久化到命名卷 `tts-data`。
-> 麦克风采集需浏览器授权，且非 `localhost` 的 HTTP 访问可能被浏览器限制麦克风权限——如需在 NAS IP 上使用语音，建议配置 HTTPS 反向代理。
 
 ## 玩法
 

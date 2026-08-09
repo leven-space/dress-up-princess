@@ -9,6 +9,18 @@ export interface Model {
   thumb: string
 }
 
+// 在线自定义人物：字段与内置 Model 完全一致，可直接当作 Model 使用
+export interface UgcModel {
+  id: string
+  name: string
+  base: string
+  base_bald: string
+  thumb: string
+  params?: Record<string, string>
+  prompt?: string
+  created_at?: number
+}
+
 const model = (id: string, name: string): Model => ({
   id,
   name,

@@ -1,5 +1,5 @@
 import Stage from './Stage'
-import { findScene } from '../data/scenes'
+import { findScene } from '../data/registry'
 import { findModel } from '../data/models'
 import type { Look } from '../data/gallery'
 

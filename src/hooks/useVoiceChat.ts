@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { sendVoiceChat } from '../api'
+import { sendVoiceChatStream } from '../api'
 import { TARGET_RATE, WavRecorder } from '../recorder'
 import { VadRecorder } from '../vadRecorder'
 
@@ -7,12 +7,20 @@ export type VoiceStatus = 'idle' | 'listening' | 'recording' | 'thinking' | 'spe
 
 export interface VoiceReply {
   heard: string // 识别出的孩子的话
-  text: string // 角色回复文本
+  text: string // 角色回复文本（流式逐句累积）
+}
+
+interface QueuedSentence {
+  url: string
+  text: string
 }
 
 /**
  * 与场景角色语音对话：支持按住说话与免手持（VAD 自动断句），同一 session 多轮。
  * voice 为手动指定的音色 id，留空则由后端用角色默认音色。
+ *
+ * 播放采用「顺序播放队列」：后端 SSE 逐句推送合成好的句子，前端边收边播，
+ * 第一句到达即开播，后续句子在播放间隙并行合成，显著降低首音等待（见 VOICE_SOLUTION §4 P2）。
  */
 export function useVoiceChat(characterId: string, voice = '') {
   const [status, setStatus] = useState<VoiceStatus>('idle')
@@ -31,6 +39,12 @@ export function useVoiceChat(characterId: string, voice = '') {
   const voiceRef = useRef(voice)
   voiceRef.current = voice
 
+  // ---- 流式顺序播放队列 ----
+  const queueRef = useRef<QueuedSentence[]>([])
+  const playingRef = useRef(false)
+  const streamDoneRef = useRef(false)
+  const submittingRef = useRef(false)
+
   /** 停止当前回放并解绑回调，避免过期 onended 破坏状态机。 */
   const stopPlayback = useCallback(() => {
     const old = audioRef.current
@@ -42,66 +56,104 @@ export function useVoiceChat(characterId: string, voice = '') {
     }
   }, [])
 
-  const playReply = useCallback(
-    (url: string | null) => {
+  /** 播放一句并注册结束回调；异常也当作结束处理，保证队列不卡死。 */
+  const playSentence = useCallback(
+    (url: string, onEnd: () => void) => {
       stopPlayback()
-      const resumeIdle = () => {
-        if (vad.current) {
-          vad.current.resume()
-          setStatus('listening')
-        } else {
-          setStatus('idle')
-        }
-      }
-      if (!url) {
-        resumeIdle()
-        return
-      }
       const audio = new Audio(url)
       audioRef.current = audio
       setStatus('speaking')
-      const backToIdle = () => {
-        // 仅当自己仍是当前音频时才恢复状态，防止旧回调在新语音播放中误恢复聆听
+      const finish = () => {
         if (audioRef.current !== audio) return
         audioRef.current = null
-        resumeIdle()
+        onEnd()
       }
-      audio.onended = backToIdle
-      audio.onerror = backToIdle
-      audio.play().catch(backToIdle)
+      audio.onended = finish
+      audio.onerror = finish
+      audio.play().catch(finish)
     },
     [stopPlayback],
   )
 
-  /** 发送一段 wav 并处理回答（两种模式共用）。 */
+  /** 恢复聆听（免手持）或回到空闲。 */
+  const resumeIdle = useCallback(() => {
+    if (vad.current) {
+      vad.current.resume()
+      setStatus('listening')
+    } else {
+      setStatus('idle')
+    }
+  }, [])
+
+  /** 顺序抽取下一句播放；队列空且流已结束则恢复聆听。 */
+  const pump = useCallback(() => {
+    if (playingRef.current) return
+    const next = queueRef.current.shift()
+    if (!next) {
+      if (streamDoneRef.current) resumeIdle()
+      return
+    }
+    playingRef.current = true
+    playSentence(next.url, () => {
+      playingRef.current = false
+      pump()
+    })
+  }, [playSentence, resumeIdle])
+
+  /** 清空队列与播放状态（开始新一轮 / 切换角色时调用）。 */
+  const resetPlayback = useCallback(() => {
+    stopPlayback()
+    queueRef.current = []
+    playingRef.current = false
+    streamDoneRef.current = false
+  }, [stopPlayback])
+
+  /** 发送一段 wav 并处理流式回答（两种模式共用）。 */
   const submitVoice = useCallback(
     async (blob: Blob) => {
+      // 防重入：VAD 回声/边界可能把同一段录音重复提交（见 VOICE_SOLUTION §5.1）
+      if (submittingRef.current) return
+      submittingRef.current = true
       vad.current?.pause()
+      resetPlayback()
       setStatus('thinking')
       const sentCharacter = characterRef.current
+      // 仅在未切换角色时才采纳事件，避免声音/文案串台
+      const ifSame = (fn: () => void) => {
+        if (characterRef.current === sentCharacter) fn()
+      }
       try {
-        const result = await sendVoiceChat(
-          sessionId.current,
-          blob,
-          sentCharacter,
-          voiceRef.current,
-        )
-        // 等待期间切换了场景角色：丢弃旧角色的回复，避免声音/文案串台
-        if (characterRef.current !== sentCharacter) return
-        setReply({ heard: result.asr_text ?? '', text: result.reply_text })
-        playReply(result.audio_url)
+        await sendVoiceChatStream(sessionId.current, blob, sentCharacter, voiceRef.current, {
+          onAsr: (text) => ifSame(() => setReply((r) => ({ heard: text, text: r?.text ?? '' }))),
+          onSentence: (s) =>
+            ifSame(() => {
+              setReply((r) => ({ heard: r?.heard ?? '', text: (r?.text ?? '') + s.text }))
+              queueRef.current.push({ url: s.audio_url, text: s.text })
+              pump()
+            }),
+          onDone: (d) =>
+            ifSame(() => {
+              streamDoneRef.current = true
+              setReply((r) => ({ heard: r?.heard ?? '', text: r?.text || d.reply_text }))
+              if (!playingRef.current && queueRef.current.length === 0) resumeIdle()
+            }),
+          onError: (message) =>
+            ifSame(() => {
+              streamDoneRef.current = true
+              setReply({ heard: '', text: message })
+              resumeIdle()
+            }),
+        })
       } catch {
-        if (characterRef.current !== sentCharacter) return
-        setReply({ heard: '', text: '哎呀，魔法信号不太好，我们再试一次吧！' })
-        if (vad.current) {
-          vad.current.resume()
-          setStatus('listening')
-        } else {
-          setStatus('idle')
-        }
+        ifSame(() => {
+          setReply({ heard: '', text: '哎呀，魔法信号不太好，我们再试一次吧！' })
+          resumeIdle()
+        })
+      } finally {
+        submittingRef.current = false
       }
     },
-    [playReply],
+    [resetPlayback, pump, resumeIdle],
   )
 
   // ---------- 按住说话模式 ----------
@@ -178,7 +230,7 @@ export function useVoiceChat(characterId: string, voice = '') {
 
   // 切换角色（场景）：停掉上一个角色的语音回放并清空气泡，改由问候语展示
   useEffect(() => {
-    stopPlayback()
+    resetPlayback()
     setReply(null)
     if (vad.current) {
       vad.current.resume()
@@ -186,7 +238,7 @@ export function useVoiceChat(characterId: string, voice = '') {
     } else {
       setStatus((s) => (s === 'speaking' || s === 'thinking' ? 'idle' : s))
     }
-  }, [characterId, stopPlayback])
+  }, [characterId, resetPlayback])
 
   // 卸载时释放麦克风与音频回放
   useEffect(() => {

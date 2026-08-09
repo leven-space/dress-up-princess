@@ -4,3 +4,11 @@ agentscope==0.1.6
 dashscope==1.26.4
 python-dotenv==1.2.1
 python-multipart==0.0.20
+
+# 在线组件生成（M1 场景 / M2 服饰）
+# 版本与本地素材生产环境（Python 3.13 + 下列三件套）保持一致，
+# 保证在线抠图与 scripts/extract_layer.py 的产出逐像素相同。
+# 注意：numpy 2.5 / scipy 1.18 要求 Python >= 3.12，故运行时基座为 python:3.13-slim。
+Pillow==12.3.0
+numpy==2.5.1
+scipy==1.18.0

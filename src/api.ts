@@ -75,3 +75,94 @@ export async function previewVoice(voice: string): Promise<string> {
   const data = await toJson<{ voice: string; audio_url: string }>(res)
   return data.audio_url
 }
+
+// ---- 语音对话（流式 / SSE）----
+
+export interface StreamSentence {
+  index: number
+  text: string
+  audio_url: string
+}
+
+export interface StreamHandlers {
+  onAsr?: (text: string) => void
+  onSentence?: (s: StreamSentence) => void
+  onDone?: (d: { reply_text: string; character: string }) => void
+  onError?: (message: string) => void
+}
+
+/** 解析一段 SSE 报文（可能含多行 data），返回事件名与已解析的 data。 */
+function parseSseBlock(block: string): { event: string; data: unknown } | null {
+  let event = ''
+  let data = ''
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('data:')) data += line.slice(5).trim()
+  }
+  if (!event) return null
+  let parsed: unknown = data
+  try {
+    parsed = data ? JSON.parse(data) : null
+  } catch {
+    parsed = data
+  }
+  return { event, data: parsed }
+}
+
+/**
+ * 发送录音并消费 SSE 流式回答：ASR→LLM→逐句 TTS，边合成边回调。
+ * 用 fetch + ReadableStream 手动解析 SSE（兼容性好，无需 EventSource 的 GET 限制）。
+ */
+export async function sendVoiceChatStream(
+  sessionId: string,
+  audio: Blob,
+  characterId: string,
+  voice = '',
+  handlers: StreamHandlers = {},
+): Promise<void> {
+  const form = new FormData()
+  form.append('audio', audio, 'recording.wav')
+  form.append('session_id', sessionId)
+  form.append('character_id', characterId)
+  form.append('voice', voice)
+  const res = await fetch('/api/voice-chat-stream', { method: 'POST', body: form })
+  if (!res.ok || !res.body) throw new Error(`请求失败: ${res.status}`)
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  const dispatch = (block: string) => {
+    const parsed = parseSseBlock(block)
+    if (!parsed) return
+    const d = parsed.data as Record<string, unknown>
+    switch (parsed.event) {
+      case 'asr':
+        handlers.onAsr?.(d.text as string)
+        break
+      case 'sentence':
+        handlers.onSentence?.(d as unknown as StreamSentence)
+        break
+      case 'done':
+        handlers.onDone?.(d as { reply_text: string; character: string })
+        break
+      case 'error':
+        handlers.onError?.(d.message as string)
+        break
+    }
+  }
+
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    if (value) buffer += decoder.decode(value, { stream: true })
+    let idx: number
+    while ((idx = buffer.indexOf('\n\n')) !== -1) {
+      const block = buffer.slice(0, idx)
+      buffer = buffer.slice(idx + 2)
+      if (block.trim()) dispatch(block)
+    }
+  }
+  // 冲刷残留（服务端最后一块可能没有尾随空行）
+  if (buffer.trim()) dispatch(buffer)
+}

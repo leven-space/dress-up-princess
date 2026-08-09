@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections import OrderedDict
 
@@ -90,6 +91,42 @@ def _trim_memory(agent: DialogAgent) -> None:
         logger.warning("裁剪会话记忆失败: %s", e)
 
 
+# 句末切分：保留标点，用于流式逐句合成与代码级硬截断
+_SENT_BOUNDARY = re.compile(r"(?<=[。！？!?….\n])")
+
+
+def split_sentences(text: str) -> list[str]:
+    """按句末标点切分成句（保留标点），去掉首尾空白与空片段。"""
+    return [p.strip() for p in _SENT_BOUNDARY.split(text or "") if p.strip()]
+
+
+def truncate_reply(text: str, max_sentences: int = 3, max_chars: int = 90) -> str:
+    """代码级硬截断：切在句末标点，限制句数与字数。
+
+    qwen-plus 不可靠遵守长度提示词（实测会产出 300+ 字），仅靠 prompts.py 的
+    软约束无法保证短回复；而 TTS 是端到端延迟的主瓶颈（~88%），回复越长合成越慢。
+    故在此兜底截断，把回答压到 1–3 句、<=90 字，显著降低「说完→听到」的等待。
+    """
+    text = (text or "").strip()
+    if not text:
+        return text
+    sentences = split_sentences(text)
+    out: list[str] = []
+    total = 0
+    for s in sentences:
+        if len(out) >= max_sentences:
+            break
+        if total + len(s) > max_chars:
+            if out:
+                # 已有一句以上：切在句末，不再续加（保留完整句子）
+                break
+            # 单句即超长：硬截断到上限（尽量保留已有句末标点）
+            s = s[:max_chars]
+        out.append(s)
+        total += len(s)
+    return "".join(out).strip()
+
+
 def chat(session_id: str, text: str, character: Character) -> str:
     """一轮对话：以指定角色人设回答，返回回复文本。"""
     if not check_dashscope_key():
@@ -107,7 +144,10 @@ def chat(session_id: str, text: str, character: Character) -> str:
                 LLM_TIMEOUT,
             )
         answer = reply.content if isinstance(reply.content, str) else str(reply.content)
-        return answer.strip()
+        answer = answer.strip()
+        # 代码级硬截断：保证短回复，约束 TTS 合成时长（性能优化 P0）
+        answer = truncate_reply(answer)
+        return answer
     except CallTimeout:
         logger.error("LLM 调用超时 session=%s character=%s", session_id, character.id)
         return "哎呀，我想得太久啦，我们再说一次吧！"

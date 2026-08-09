@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CATEGORIES, findItem } from '../data/items'
+import { CATEGORIES } from '../data/items'
 import type { ItemOffset, Selection } from '../data/items'
+import { findItemGen } from '../data/registry'
 
 interface CalibratorProps {
   selection: Selection
@@ -31,7 +32,7 @@ export default function Calibrator({ selection, devOffsets, onChange }: Calibrat
       <select value={active} onChange={(e) => setTargetId(e.target.value)}>
         {wornIds.map((id) => (
           <option key={id} value={id}>
-            {findItem(id)?.name ?? id}
+            {findItemGen(id)?.name ?? id}
           </option>
         ))}
       </select>

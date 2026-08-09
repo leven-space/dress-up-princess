@@ -8,11 +8,17 @@ import ModelSwitcher from './components/ModelSwitcher'
 import GalleryModal from './components/GalleryModal'
 import VoiceChat from './components/VoiceChat'
 import { useGallery } from './hooks/useGallery'
-import { CATEGORIES, EMPTY_SELECTION, findItem, itemsOf } from './data/items'
+import { CATEGORIES, EMPTY_SELECTION } from './data/items'
 import type { Category, ItemOffset, Selection } from './data/items'
-import { DEFAULT_SCENE, findScene } from './data/scenes'
-import { DEFAULT_MODEL, findModel } from './data/models'
+import { DEFAULT_SCENE } from './data/scenes'
+import { DEFAULT_MODEL } from './data/models'
+import { findScene, findItemGen, itemsOfGen, findModelGen, useRegistry, refreshAssets } from './data/registry'
+import { deleteAsset } from './api/gen'
 import type { Look } from './data/gallery'
+import CreateModal from './components/CreateModal'
+import ItemCreateModal from './components/ItemCreateModal'
+import CharacterCreateModal from './components/CharacterCreateModal'
+import ConfirmModal from './components/ConfirmModal'
 import './App.css'
 
 const DEV_MODE = new URLSearchParams(window.location.search).has('dev')
@@ -32,8 +38,19 @@ export default function App() {
   const [devOffsets, setDevOffsets] = useState<Record<string, ItemOffset>>({})
   const { looks, add, remove } = useGallery()
 
+  // 订阅 UGC 注册表：自定义场景/服饰增删后本组件重渲染
+  useRegistry()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [itemCreateOpen, setItemCreateOpen] = useState(false)
+  const [itemCreateCategory, setItemCreateCategory] = useState<Category>('hair')
+  const [modelCreateOpen, setModelCreateOpen] = useState(false)
+  // 待确认删除的自制素材（kind 决定调哪个接口）
+  const [pendingDel, setPendingDel] = useState<
+    { kind: 'scenes' | 'items' | 'models'; id: string; name: string; thumb?: string } | null
+  >(null)
+
   const toggleItem = (id: string) => {
-    const it = findItem(id)
+    const it = findItemGen(id)
     if (!it) return
     setSelection((prev) => ({
       ...prev,
@@ -44,7 +61,7 @@ export default function App() {
   const randomize = () => {
     const next = { ...EMPTY_SELECTION }
     for (const cat of CATEGORIES) {
-      const list = itemsOf(cat.key)
+      const list = itemsOfGen(cat.key)
       next[cat.key] = list[Math.floor(Math.random() * list.length)].id
     }
     setSelection(next)
@@ -72,6 +89,50 @@ export default function App() {
     setScene(look.scene)
     setModel(look.model ?? DEFAULT_MODEL)
     setGalleryOpen(false)
+  }
+
+  // 删除入口只负责弹确认，真正的删除在 confirmDelete
+  const askDeleteScene = (id: string) => {
+    const s = findScene(id)
+    setPendingDel({ kind: 'scenes', id, name: s?.name ?? '这个场景', thumb: s?.thumb })
+  }
+
+  const askDeleteItem = (id: string) => {
+    const it = findItemGen(id)
+    setPendingDel({ kind: 'items', id, name: it?.name ?? '这件衣服', thumb: it?.thumb })
+  }
+
+  const askDeleteModel = (id: string) => {
+    const m = findModelGen(id)
+    setPendingDel({ kind: 'models', id, name: m?.name ?? '这个朋友', thumb: m?.thumb })
+  }
+
+  const confirmDelete = async () => {
+    if (!pendingDel) return
+    const { kind, id } = pendingDel
+    setPendingDel(null)
+    try {
+      await deleteAsset(kind, id)
+      if (kind === 'items') {
+        // 正穿在身上的那件被删了：顺手脱下来，否则会留个找不到素材的悬空选中
+        setSelection((prev) => {
+          const next = { ...prev }
+          for (const c of CATEGORIES) if (next[c.key] === id) next[c.key] = null
+          return next
+        })
+      } else if (kind === 'models') {
+        // 当前角色被删了，退回默认角色，否则 Stage 会找不到底图
+        setModel((prev) => (prev === id ? DEFAULT_MODEL : prev))
+      } else if (scene === id) {
+        setScene(DEFAULT_SCENE) // 当前场景被删了，退回默认场景
+      }
+      await refreshAssets()
+      showToast(
+        kind === 'items' ? '衣服删掉啦' : kind === 'models' ? '朋友删掉啦' : '场景删掉啦',
+      )
+    } catch {
+      showToast('删除失败了，再试一次～')
+    }
   }
 
   return (
@@ -105,12 +166,22 @@ export default function App() {
           <Stage
             selection={selection}
             scene={findScene(scene)}
-            model={findModel(model)}
+            model={findModelGen(model)}
             devOffsets={DEV_MODE ? devOffsets : undefined}
           />
-          <ModelSwitcher current={model} onSelect={setModel} />
-          <VoiceChat characterId={scene} />
-          <SceneSwitcher current={scene} onSelect={setScene} />
+          <ModelSwitcher
+            current={model}
+            onSelect={setModel}
+            onCreate={() => setModelCreateOpen(true)}
+            onDelete={askDeleteModel}
+          />
+          <VoiceChat characterId={findScene(scene).character_id ?? scene} />
+          <SceneSwitcher
+            current={scene}
+            onSelect={setScene}
+            onCreate={() => setCreateOpen(true)}
+            onDelete={askDeleteScene}
+          />
         </div>
         <section className="panel">
           <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
@@ -118,6 +189,11 @@ export default function App() {
             category={activeCategory}
             selectedId={selection[activeCategory]}
             onToggle={toggleItem}
+            onCreate={(c) => {
+              setItemCreateCategory(c)
+              setItemCreateOpen(true)
+            }}
+            onDelete={askDeleteItem}
           />
         </section>
       </main>
@@ -135,6 +211,34 @@ export default function App() {
 
       {DEV_MODE && (
         <Calibrator selection={selection} devOffsets={devOffsets} onChange={setDevOffsets} />
+      )}
+
+      {createOpen && (
+        <CreateModal onClose={() => setCreateOpen(false)} onCreated={refreshAssets} />
+      )}
+
+      {itemCreateOpen && (
+        <ItemCreateModal
+          category={itemCreateCategory}
+          onClose={() => setItemCreateOpen(false)}
+          onCreated={refreshAssets}
+        />
+      )}
+
+      {modelCreateOpen && (
+        <CharacterCreateModal
+          onClose={() => setModelCreateOpen(false)}
+          onCreated={refreshAssets}
+        />
+      )}
+
+      {pendingDel && (
+        <ConfirmModal
+          title={`「${pendingDel.name}」不要了吗？`}
+          thumb={pendingDel.thumb}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDel(null)}
+        />
       )}
     </div>
   )

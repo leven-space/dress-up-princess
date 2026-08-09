@@ -21,7 +21,9 @@ COPY public/ ./public/
 RUN npm run build
 
 # ================= 阶段 2：后端运行时 =================
-FROM ${MIRROR}/library/python:3.11-slim AS runtime
+# 3.13 与本地素材生产环境同代：M2 在线抠图依赖的 numpy 2.5 / scipy 1.18 要求 >=3.12，
+# 且必须与 scripts/extract_layer.py 跑在同一数值栈上才能保证图层逐像素一致。
+FROM ${MIRROR}/library/python:3.13-slim AS runtime
 ARG PIP_INDEX=https://mirrors.aliyun.com/pypi/simple/
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -40,6 +42,8 @@ COPY backend/requirements.txt ./
 RUN pip install -i ${PIP_INDEX} -r requirements.txt
 
 # 拷贝后端源码（.dockerignore 已排除 .venv / __pycache__ / static / runs）
+# 其中 backend/gen/bases/ 内的 base_raw.png 与 girl_1_bald.png 是 M2 在线抠图的差分基准图，
+# 必须随镜像分发（raw_assets/ 已被 .dockerignore 排除，不能依赖它）。
 COPY backend/ ./
 
 # 放入构建好的前端静态资源，由 FastAPI 同源托管（main.py 检测 frontend_dist 目录）

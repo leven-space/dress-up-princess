@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
-import { CATEGORIES, findItem } from '../data/items'
+import { CATEGORIES } from '../data/items'
 import type { ItemOffset, Selection } from '../data/items'
+import { findItemGen } from '../data/registry'
 import type { Scene } from '../data/scenes'
 import type { Model } from '../data/models'
 
@@ -37,7 +38,7 @@ export default function Stage({ selection, scene, model, variant = 'main', devOf
         {CATEGORIES.map((cat) => {
           const id = selection[cat.key]
           if (!id) return null
-          const it = findItem(id)
+          const it = findItemGen(id)
           if (!it) return null
           const offset = devOffsets?.[it.id] ?? it.offset
           return (

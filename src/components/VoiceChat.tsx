@@ -136,7 +136,7 @@ export default function VoiceChat({ characterId }: VoiceChatProps) {
           )}
           <button
             className={`mic-button ${status} ${handsFree ? 'handsfree' : ''}`}
-            disabled={status === 'thinking' || handsFree}
+            disabled={status === 'thinking' || status === 'speaking' || handsFree}
             onPointerDown={(e) => {
               e.preventDefault()
               if (!handsFree) void startRecording()

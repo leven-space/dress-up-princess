@@ -1,13 +1,14 @@
 """小公主换装屋 后端：FastAPI 语音对话接口。"""
 from __future__ import annotations
 
+import json
 import logging
 import os
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -17,6 +18,8 @@ import tts
 import voices
 from characters import CHARACTERS, Character, find_character
 from config import ALLOWED_ORIGINS, STATIC_DIR, check_dashscope_key
+from gen import store as gen_store
+from gen.router import router as gen_router
 
 logging.basicConfig(level=logging.INFO)
 
@@ -148,6 +151,75 @@ def voice_chat(
         "audio_url": audio_url,
         "character": character.name,
     }
+
+
+def _sse(event: str, data: dict) -> str:
+    """把事件格式化为一行 SSE 报文（event + JSON data + 空行分隔）。"""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _voice_chat_stream(
+    audio_bytes: bytes,
+    suffix: str,
+    session_id: str,
+    character,
+    voice: str,
+):
+    """SSE 生成器：ASR → LLM(截断) → 逐句 TTS → 推送句子事件。
+
+    逐句合成并即时推送，使前端能在第一句合成完就开播、后续句子在播放间隙
+    并行合成，TTS 与播放重叠，显著降低「孩子说完→听到第一句」的等待（P2）。
+    CosyVoice 空闲连接会被服务端关闭，故每次 synthesize 内部新建连接（不缓存）。
+    """
+    asr_text = asr.recognize(audio_bytes, suffix=suffix)
+    if not asr_text:
+        yield _sse("error", {"message": "我没有听清呢，凑近一点再说一次好吗？"})
+        return
+    yield _sse("asr", {"text": asr_text})
+
+    reply_text = llm.chat(session_id, asr_text, character)
+    resolved_voice = resolve_voice(character, voice)
+    for i, sent in enumerate(llm.split_sentences(reply_text)):
+        audio_url = tts.synthesize(sent, resolved_voice)
+        if not audio_url:
+            yield _sse("error", {"message": "合成失败，请稍后重试"})
+            return
+        yield _sse("sentence", {"index": i, "text": sent, "audio_url": audio_url})
+    yield _sse("done", {"reply_text": reply_text, "character": character.name})
+
+
+@app.post("/api/voice-chat-stream")
+def voice_chat_stream(
+    audio: UploadFile = File(...),
+    session_id: str = Form(...),
+    character_id: str = Form(""),
+    voice: str = Form(""),
+):
+    """语音对话（流式 / SSE）：ASR→LLM→逐句 TTS，边合成边推送到前端顺序播放。
+
+    相比非流式 /api/voice-chat，首句音频更早到达、且 TTS 与播放重叠，显著降低
+    孩子「说完→听到第一句」的等待感。事件类型：asr / sentence / done / error。
+    """
+    character = find_character(character_id)
+    audio_bytes = audio.file.read(MAX_AUDIO_BYTES + 1)
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        def _too_long():
+            yield _sse("error", {"message": "这段话太长啦，换短一点再试试好吗？"})
+        return StreamingResponse(_too_long(), media_type="text/event-stream")
+
+    ext = (audio.filename or "").rsplit(".", 1)[-1].lower()
+    suffix = "." + ext if ext in ALLOWED_AUDIO_EXTS else ".wav"
+    return StreamingResponse(
+        _voice_chat_stream(audio_bytes, suffix, session_id, character, voice),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# ---- 在线组件生成（/api/gen/*）----
+# 必须在下面的 SPA 根路径挂载之前 include，否则会被通配路由吞掉。
+app.include_router(gen_router)
+gen_store.sweep_tmp()  # 清理上次运行遗留的未确认预览
 
 
 # ---- 生产部署：托管已构建的前端 SPA（存在 frontend_dist 时，与 API 同源）----

@@ -6,14 +6,16 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, Header, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import asr
 import llm
+import quota
 import tts
 import voices
 from characters import CHARACTERS, Character, find_character
@@ -31,6 +33,42 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ---- AI 调用每日限额中间件 ----
+# 在 CORS 之后、SPA 兜底挂载之前注册。对「消耗 AI 额度」的接口做计数/拦截：
+# 达上限且未重置时返回 429，前端据 429 提示今日次数已用完。
+def _is_limited(method: str, path: str) -> bool:
+    if method != "POST":
+        return False
+    if path in (
+        "/api/chat",
+        "/api/voice-chat",
+        "/api/voice-chat-stream",
+        "/api/voice-preview",
+        "/api/gen/jobs",
+    ):
+        return True
+    # 生成「重试」：/api/gen/jobs/{id}/retry
+    if path.startswith("/api/gen/jobs/") and path.endswith("/retry"):
+        return True
+    return False
+
+
+class AILimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        if not _is_limited(request.method, request.url.path):
+            return await call_next(request)
+        status = quota.check_and_increment()
+        if not status.get("allowed"):
+            return JSONResponse(
+                {"error": "今日 AI 体验次数已用完（每天 12:00 重置）。"},
+                status_code=429,
+            )
+        return await call_next(request)
+
+
+app.add_middleware(AILimitMiddleware)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
@@ -55,6 +93,12 @@ def resolve_voice(character: Character, voice: str) -> str:
 @app.get("/api/health")
 def health():
     return {"ok": True, "dashscope_ready": check_dashscope_key()}
+
+
+@app.get("/api/ai-limit-status")
+def ai_limit_status():
+    """前端展示「今日剩余 N 次 / 12:00 重置」的指标。"""
+    return quota.get_status()
 
 
 @app.get("/cert")
@@ -98,7 +142,7 @@ def list_voices():
 
 @app.post("/api/voice-preview")
 def voice_preview(voice: str = Form(...)):
-    """试听：用固定短句合成指定音色。命中缓存时不消耗额度。"""
+    """试听：用固定短句合成指定音色。命中缓存时不消耗额度（中间件已跳过计数）。"""
     if not voices.is_valid(voice):
         return JSONResponse({"error": "未知音色"}, status_code=400)
     audio_url = tts.synthesize(voices.PREVIEW_TEXT, voice)

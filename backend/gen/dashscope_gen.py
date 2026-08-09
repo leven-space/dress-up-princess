@@ -19,7 +19,6 @@ from config import DASHSCOPE_API_KEY
 from utils import run_with_timeout
 
 logger = logging.getLogger(__name__)
-dashscope.api_key = DASHSCOPE_API_KEY
 
 # 与 scripts/gen_assets.py 同默认值，可用环境变量覆盖
 T2I_MODEL = os.getenv("T2I_MODEL", "wan2.2-t2i-flash")
@@ -63,7 +62,8 @@ def t2i(prompt: str, out_path: Path, size: str = "1024*1024", negative: str = ""
 
     def call() -> str:
         rsp = ImageSynthesis.call(
-            model=T2I_MODEL, prompt=prompt, n=1, size=size, negative_prompt=negative
+            model=T2I_MODEL, prompt=prompt, n=1, size=size, negative_prompt=negative,
+            api_key=DASHSCOPE_API_KEY,
         )
         if rsp.status_code != 200:
             raise GenError(f"{rsp.code} {rsp.message}")
@@ -84,6 +84,7 @@ def edit(image_path: Path, prompt: str, out_path: Path) -> None:
         rsp = MultiModalConversation.call(
             model=EDIT_MODEL, messages=messages,
             result_format="message", watermark=False, negative_prompt="",
+            api_key=DASHSCOPE_API_KEY,
         )
         if rsp.status_code != 200:
             raise GenError(f"{rsp.code} {rsp.message}")

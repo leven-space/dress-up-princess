@@ -34,5 +34,8 @@ ppt_demo/.cache/
 # 调试/验证用的临时截图（非源素材）
 fix_after_demo.png
 
+# 本地运行时状态（每日 AI 限额计数器 / 限额运行时配置），由后端自动生成
+runtime/
+
 # AI 助手本地工作区（会话记忆/临时笔记，非项目源码）
 .workbuddy/

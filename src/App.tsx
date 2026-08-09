@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Stage from './components/Stage'
 import CategoryTabs from './components/CategoryTabs'
 import ItemGrid from './components/ItemGrid'
@@ -7,6 +7,7 @@ import SceneSwitcher from './components/SceneSwitcher'
 import ModelSwitcher from './components/ModelSwitcher'
 import GalleryModal from './components/GalleryModal'
 import VoiceChat from './components/VoiceChat'
+import StagePreview from './components/StagePreview'
 import { useGallery } from './hooks/useGallery'
 import { CATEGORIES, EMPTY_SELECTION } from './data/items'
 import type { Category, ItemOffset, Selection } from './data/items'
@@ -19,6 +20,7 @@ import CreateModal from './components/CreateModal'
 import ItemCreateModal from './components/ItemCreateModal'
 import CharacterCreateModal from './components/CharacterCreateModal'
 import ConfirmModal from './components/ConfirmModal'
+import { useAiLimit, fetchStatus } from './data/aiLimitStore'
 import './App.css'
 
 const DEV_MODE = new URLSearchParams(window.location.search).has('dev')
@@ -40,10 +42,17 @@ export default function App() {
 
   // 订阅 UGC 注册表：自定义场景/服饰增删后本组件重渲染
   useRegistry()
+  // 订阅 AI 限额状态（剩余次数）
+  const { status: quota } = useAiLimit()
+  useEffect(() => {
+    fetchStatus()
+  }, [])
   const [createOpen, setCreateOpen] = useState(false)
   const [itemCreateOpen, setItemCreateOpen] = useState(false)
   const [itemCreateCategory, setItemCreateCategory] = useState<Category>('hair')
   const [modelCreateOpen, setModelCreateOpen] = useState(false)
+  // 放大查看：把当前搭配移到最前台全屏显示
+  const [previewOpen, setPreviewOpen] = useState(false)
   // 待确认删除的自制素材（kind 决定调哪个接口）
   const [pendingDel, setPendingDel] = useState<
     { kind: 'scenes' | 'items' | 'models'; id: string; name: string; thumb?: string } | null
@@ -158,6 +167,18 @@ export default function App() {
             <span className="btn-label">相册</span>
             {looks.length > 0 && <span className="badge">{looks.length}</span>}
           </button>
+          <button className="action-btn preview" onClick={() => setPreviewOpen(true)}>
+            <span className="btn-label">放大查看</span>
+          </button>
+          {/* 今日 AI 体验剩余次数（每天 12:00 重置），仅展示指标 */}
+          {quota?.enabled && (
+            <button
+              className="action-btn quota"
+              title="今日 AI 体验剩余次数（每天 12:00 重置）"
+            >
+              <span className="btn-label">今日剩 {quota.remaining ?? quota.daily_quota}</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -238,6 +259,15 @@ export default function App() {
           thumb={pendingDel.thumb}
           onConfirm={confirmDelete}
           onCancel={() => setPendingDel(null)}
+        />
+      )}
+
+      {previewOpen && (
+        <StagePreview
+          selection={selection}
+          scene={findScene(scene)}
+          model={findModelGen(model)}
+          onClose={() => setPreviewOpen(false)}
         />
       )}
     </div>

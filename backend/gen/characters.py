@@ -18,7 +18,9 @@ import shutil
 import time
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageFilter
+import numpy as np
+from scipy import ndimage
 
 from gen import dashscope_gen, store, templates
 
@@ -45,6 +47,46 @@ def _thumb(src: Path, dst: Path, size: tuple[int, int]) -> None:
     canvas.save(dst)
 
 
+# BASE_RAW 的前景形状掩码（构图锁定下所有生成角色与之同形），模块级缓存复用
+_REF_MASK: "Image.Image | None" = None
+
+
+def _fg_mask(ref: Image.Image) -> Image.Image:
+    """从参考图提取角色前景掩码：接近白色的像素判为背景(0)，其余为前景(255)。
+
+    判据取「低饱和 + 高亮度」= 背景（浅暖白，与 BASE_RAW 角落 (253,251,243) 一致）。
+    随后闭运算 + 填洞，能把「白裙子」这类被前景包围的角色内部纯白区域填回前景，
+    避免透明背景里人物的白衣服被抠穿。"""
+    rgb = np.asarray(ref.convert("RGB")).astype(np.int16)
+    mx, mn = rgb.max(axis=-1), rgb.min(axis=-1)
+    mean = rgb.mean(axis=-1)
+    fg = ~((mx - mn <= 22) & (mean >= 233))
+    # 注意：scipy 形态学运算会输出 0/1，需最后再 ×255 还原成 0/255 掩码，
+    # 否则 putalpha 时前景 alpha=1，整张图会被抠成全透明。
+    fg = ndimage.binary_closing(fg, structure=np.ones((3, 3)), iterations=2)
+    fg = ndimage.binary_fill_holes(fg)
+    return Image.fromarray(fg.astype(np.uint8) * 255, "L")
+
+
+def _ref_mask() -> Image.Image:
+    global _REF_MASK
+    if _REF_MASK is None:
+        _REF_MASK = _fg_mask(Image.open(BASE_RAW))
+    return _REF_MASK
+
+
+def _make_transparent(src: Path, mask: Image.Image) -> None:
+    """把 src 图像的非掩码区域变透明（mask=255 保留，0=透明），原地保存。
+
+    mask 先轻微高斯羽化，让角色边缘自然过渡，避免生硬白边。"""
+    im = Image.open(src).convert("RGBA")
+    if im.size != mask.size:
+        mask = mask.resize(im.size, Image.BILINEAR)
+    mask = mask.filter(ImageFilter.GaussianBlur(0.8))
+    im.putalpha(mask)
+    im.save(src)
+
+
 def run(tmp: Path, params: dict, progress=lambda pct, msg: None) -> tuple[dict, dict]:
     """生成预览产物到 tmp 目录，返回 (预览 URL, 附加信息)。"""
     prompt = templates.build_model_prompt(params)
@@ -60,6 +102,13 @@ def run(tmp: Path, params: dict, progress=lambda pct, msg: None) -> tuple[dict, 
 
     progress(85, "裁一张小图…")
     _thumb(base, thumb, templates.MODEL_THUMB)
+
+    # 去背景：edit 输出是白底不透明图，直接叠在场景上会盖住场景。
+    # 构图锁定下 base 与 BASE_RAW 全身形状一致，用参考掩码把背景抠成透明；
+    # base_bald 是 base 的无发同形状版，复用 base 的 alpha 掩码缩放套用即可。
+    _make_transparent(base, _ref_mask())
+    base_alpha = Image.open(base).split()[-1]
+    _make_transparent(base_bald, base_alpha)
 
     rel = f"tmp/{tmp.name}"
     preview = {

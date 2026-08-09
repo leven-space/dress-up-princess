@@ -14,8 +14,11 @@ from dashscope.audio.asr import Recognition
 from config import ASR_MODEL, ASR_SAMPLE_RATE, DASHSCOPE_API_KEY
 from utils import run_with_timeout
 
-logger = logging.getLogger(__name__)
+# ASR v1 的 Recognition 只认全局 dashscope.api_key，不读 per-call 参数，
+# 故在此统一设置全局 key（仅服务端默认 key，无 BYOK）。
 dashscope.api_key = DASHSCOPE_API_KEY
+
+logger = logging.getLogger(__name__)
 
 ASR_TIMEOUT = 30
 FFMPEG_TIMEOUT = 30
@@ -73,6 +76,7 @@ def recognize(audio_bytes: bytes, suffix: str = ".wav") -> str:
         else:
             logger.error("音频非 16k 单声道 wav 且未安装 ffmpeg，无法识别")
             return ""
+        # ASR v1 的 Recognition 只认全局 dashscope.api_key，故全局 key 已在本模块顶部设好。
         recognition = Recognition(
             model=ASR_MODEL,
             format="wav",

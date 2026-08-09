@@ -19,11 +19,19 @@ services:
       TTS_MODEL: "${TTS_MODEL:-cosyvoice-v2}"
       # 同源部署无需跨域；如前端单独域名访问，在此填写允许来源（逗号分隔）
       ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:8100}"
+      # AI 调用每日限额（体验环境成本控制）。默认开启；可在 runtime-data 卷里写
+      # ai_limit.json {"enabled":false} 临时关闭，无需重启。
+      AI_LIMIT_ENABLED: "${AI_LIMIT_ENABLED:-1}"
+      AI_LIMIT_DAILY_QUOTA: "${AI_LIMIT_DAILY_QUOTA:-100}"
+      # 限额计数器与运行时配置存放目录（需持久卷，跨重启存活）
+      RUNTIME_DIR: "/app/runtime"
     volumes:
       # 持久化运行时生成的 TTS 音频缓存
       - tts-data:/app/static
       # 持久化自签证书（重建容器不换证书，设备不用重新信任；改 CERT_HOSTS 后删卷重生）
       - cert-data:/app/certs
+      # 持久化每日 AI 调用计数器与限额运行时配置（跨重启存活，两进程共享）
+      - runtime-data:/app/runtime
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8100/api/health"]
       interval: 30s
@@ -34,3 +42,4 @@ services:
 volumes:
   tts-data:
   cert-data:
+  runtime-data:

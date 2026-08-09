@@ -1,6 +1,8 @@
 // 在线组件生成后端（/api/gen/*）的前端薄封装。
 // 相对路径：开发时由 vite 代理到 :8100，Docker 同源，无需写死域名。
 
+import { authFetch } from '../api'
+
 export interface GenOption {
   key: string
   label: string
@@ -84,7 +86,7 @@ export interface OptionsJson {
 }
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, {
+  const r = await authFetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   })

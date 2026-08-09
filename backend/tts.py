@@ -11,8 +11,11 @@ from dashscope.audio.tts_v2 import SpeechSynthesizer
 from config import DASHSCOPE_API_KEY, TTS_CACHE_DIR, TTS_MODEL
 from utils import run_with_timeout
 
-logger = logging.getLogger(__name__)
+# TTS v2 的 SpeechSynthesizer 在构造时把全局 dashscope.api_key 快照进实例，
+# 不读 per-call 参数，故在此统一设置全局 key（仅服务端默认 key，无 BYOK）。
 dashscope.api_key = DASHSCOPE_API_KEY
+
+logger = logging.getLogger(__name__)
 
 TTS_TIMEOUT = 30
 # DashScope 走 WebSocket，实测偶发 "connection is not established"，
@@ -32,7 +35,9 @@ def synthesize(text: str, voice: str) -> str | None:
 
     for attempt in range(1, TTS_ATTEMPTS + 1):
         try:
-            # 每次重试都新建 synthesizer：复用已断开的连接必然再次失败
+            # 每次重试都新建 synthesizer：复用已断开的连接必然再次失败。
+            # TTS v2 的 SpeechSynthesizer 只在构造时把全局 dashscope.api_key
+            # 快照进实例，故全局 key 已在本模块顶部设好。
             synthesizer = SpeechSynthesizer(model=TTS_MODEL, voice=voice)
             audio = run_with_timeout(lambda: synthesizer.call(text), TTS_TIMEOUT)
             if audio:

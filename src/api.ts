@@ -31,6 +31,14 @@ async function toJson<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>
 }
 
+/**
+ * 带限额处理的 fetch：命中 429（今日 AI 体验次数用完）时，由后端直接返回受限提示，
+ * 这里透传原始 Response，由调用方（api 封装 / 组件）按状态码提示用户。
+ */
+export async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, init)
+}
+
 export async function sendVoiceChat(
   sessionId: string,
   audio: Blob,
@@ -43,7 +51,7 @@ export async function sendVoiceChat(
   form.append('character_id', characterId)
   // 留空表示用角色默认音色，后端会做白名单校验
   form.append('voice', voice)
-  const res = await fetch('/api/voice-chat', { method: 'POST', body: form })
+  const res = await authFetch('/api/voice-chat', { method: 'POST', body: form })
   return toJson<ChatResult>(res)
 }
 
@@ -53,7 +61,7 @@ export async function sendTextChat(
   characterId: string,
   voice = '',
 ): Promise<ChatResult> {
-  const res = await fetch('/api/chat', {
+  const res = await authFetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_id: sessionId, text, character_id: characterId, voice }),
@@ -71,7 +79,7 @@ export async function fetchVoices(): Promise<VoiceCatalog> {
 export async function previewVoice(voice: string): Promise<string> {
   const form = new FormData()
   form.append('voice', voice)
-  const res = await fetch('/api/voice-preview', { method: 'POST', body: form })
+  const res = await authFetch('/api/voice-preview', { method: 'POST', body: form })
   const data = await toJson<{ voice: string; audio_url: string }>(res)
   return data.audio_url
 }
@@ -125,7 +133,7 @@ export async function sendVoiceChatStream(
   form.append('session_id', sessionId)
   form.append('character_id', characterId)
   form.append('voice', voice)
-  const res = await fetch('/api/voice-chat-stream', { method: 'POST', body: form })
+  const res = await authFetch('/api/voice-chat-stream', { method: 'POST', body: form })
   if (!res.ok || !res.body) throw new Error(`请求失败: ${res.status}`)
 
   const reader = res.body.getReader()

@@ -14,7 +14,10 @@
   <img alt="Vite 7" src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.128-009688?logo=fastapi&logoColor=white" />
   <img alt="Made for kids 6+" src="https://img.shields.io/badge/Made%20for-6%E5%B2%81%2B-ff8fa3" />
+  <a href="https://github.com/leven-space/dress-up-princess#-docker-部署绿联-nas--arm64"><img alt="Self-host" src="https://img.shields.io/badge/Self--host-Docker-2496ED?logo=docker&logoColor=white" /></a>
 </p>
+
+![小公主换装屋 社交预览 / Social Preview](./social-preview.png)
 
 ## 预览
 

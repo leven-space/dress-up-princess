@@ -92,6 +92,11 @@ body {
   object-fit: contain;
 }
 
+.action-btn .btn-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .action-btn.random {
   background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
 }
@@ -133,6 +138,16 @@ body {
 
 .action-btn.quota .btn-label {
   font-size: 14px;
+}
+
+/* 语音对话显隐开关：开启为蓝色、关闭为灰 */
+.action-btn.voice {
+  background: linear-gradient(135deg, #b6e3ff, #6fc3ff);
+}
+
+.action-btn.voice.off {
+  background: linear-gradient(135deg, #d9d4e0, #b9b2c4);
+  opacity: 0.9;
 }
 
 /* ---------- 主区：左舞台 + 右面板 ---------- */
@@ -257,6 +272,7 @@ body {
   /* 物品过多时让网格自身滚动，而不是溢出被裁掉 */
   overflow-y: auto;
   padding-right: 6px;
+  padding-top: 8px;
   touch-action: pan-y;
 }
 
@@ -293,7 +309,7 @@ body {
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(190, 160, 210, 0.22);
   transition: transform 0.15s ease, border-color 0.2s;
-  overflow: hidden;
+  /* 不再 overflow:hidden：否则会裁掉右上角悬挂的删除按钮；圆角裁切已下放到 .item-card img */
 }
 
 .item-card img {
@@ -301,6 +317,10 @@ body {
   min-height: 0;
   width: 100%;
   object-fit: contain;
+  /* 接管原本由卡片 overflow:hidden 提供的圆角裁切 */
+  border-radius: 18px;
+  overflow: hidden;
+  display: block;
 }
 
 .item-card span {
@@ -764,6 +784,29 @@ body {
   cursor: grabbing;
 }
 
+/* 收起语音对话的小圆按钮，浮在控制条顶部 */
+.voice-hide-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #b06b9a;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(150, 110, 180, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.voice-hide-btn:active {
+  transform: scale(0.92);
+}
+
 .handsfree-toggle {
   min-height: 40px;
   padding: 6px 14px;
@@ -1164,6 +1207,12 @@ body {
     gap: 6px;
   }
 
+  .voice-hide-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+  }
+
   /* 竖屏人物卡片缩小（含名字，不再是纯圆形头像） */
   .model-chip {
     width: 52px;
@@ -1293,10 +1342,10 @@ body {
 
 .item-del {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 22px;
-  height: 22px;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -7,6 +7,8 @@ import { findCharacter } from '../data/characters'
 
 interface VoiceChatProps {
   characterId: string
+  /** 收起整块语音对话（由外层显隐开关控制）。 */
+  onHide?: () => void
 }
 
 const STATUS_HINT: Record<VoiceStatus, string> = {
@@ -31,7 +33,7 @@ interface Pos {
 }
 
 /** 浮在舞台上的语音对话：可自由拖动的悬浮麦克风（按住说话 / 免手持）。不显示气泡，避免遮挡换装效果。 */
-export default function VoiceChat({ characterId }: VoiceChatProps) {
+export default function VoiceChat({ characterId, onHide }: VoiceChatProps) {
   const {
     catalog,
     catalogError,
@@ -102,6 +104,16 @@ export default function VoiceChat({ characterId }: VoiceChatProps) {
         className="voice-controls"
         style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
       >
+        {onHide && (
+          <button
+            className="voice-hide-btn"
+            onClick={onHide}
+            aria-label="收起语音对话"
+            title="收起语音对话"
+          >
+            ×
+          </button>
+        )}
         <div
           className="voice-drag-handle"
           onPointerDown={onHandleDown}

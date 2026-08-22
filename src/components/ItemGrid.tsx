@@ -19,15 +19,23 @@ export default function ItemGrid({ category, selectedId, onToggle, onCreate, onD
         const selected = selectedId === it.id
         const ugc = isUgc(it.id)
         return (
-          <button
+          <div
             key={it.id}
             className={`item-card${selected ? ' selected' : ''}${ugc ? ' ugc' : ''}`}
+            role="button"
+            tabIndex={0}
             onClick={() => onToggle(it.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onToggle(it.id)
+              }
+            }}
           >
             {ugc && (
-              <span
+              <button
+                type="button"
                 className="item-del"
-                role="button"
                 aria-label="删除"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -35,11 +43,11 @@ export default function ItemGrid({ category, selectedId, onToggle, onCreate, onD
                 }}
               >
                 ×
-              </span>
+              </button>
             )}
             <img src={it.thumb} alt="" draggable={false} />
             <span>{it.name}</span>
-          </button>
+          </div>
         )
       })}
       {/* 自己做一张：在当前类目下创建自定义服饰 */}

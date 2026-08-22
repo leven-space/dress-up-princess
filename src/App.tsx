@@ -21,6 +21,7 @@ import ItemCreateModal from './components/ItemCreateModal'
 import CharacterCreateModal from './components/CharacterCreateModal'
 import ConfirmModal from './components/ConfirmModal'
 import { useAiLimit, fetchStatus } from './data/aiLimitStore'
+import { useVoiceChatVisibility } from './hooks/useVoiceChatVisibility'
 import './App.css'
 
 const DEV_MODE = new URLSearchParams(window.location.search).has('dev')
@@ -47,6 +48,8 @@ export default function App() {
   useEffect(() => {
     fetchStatus()
   }, [])
+  // 语音对话悬浮组件的显隐设置（持久化）
+  const { visible: voiceVisible, setVisible: setVoiceVisible } = useVoiceChatVisibility()
   const [createOpen, setCreateOpen] = useState(false)
   const [itemCreateOpen, setItemCreateOpen] = useState(false)
   const [itemCreateCategory, setItemCreateCategory] = useState<Category>('hair')
@@ -179,6 +182,14 @@ export default function App() {
               <span className="btn-label">今日剩 {quota.remaining ?? quota.daily_quota}</span>
             </button>
           )}
+          <button
+            className={`action-btn voice ${voiceVisible ? '' : 'off'}`}
+            onClick={() => setVoiceVisible(!voiceVisible)}
+            title="显示或隐藏语音对话"
+          >
+            <span className="btn-icon" aria-hidden="true">🎤</span>
+            <span className="btn-label">{voiceVisible ? '语音对话' : '语音已关'}</span>
+          </button>
         </div>
       </header>
 
@@ -196,7 +207,12 @@ export default function App() {
             onCreate={() => setModelCreateOpen(true)}
             onDelete={askDeleteModel}
           />
-          <VoiceChat characterId={findScene(scene).character_id ?? scene} />
+          {voiceVisible && (
+            <VoiceChat
+              characterId={findScene(scene).character_id ?? scene}
+              onHide={() => setVoiceVisible(false)}
+            />
+          )}
           <SceneSwitcher
             current={scene}
             onSelect={setScene}

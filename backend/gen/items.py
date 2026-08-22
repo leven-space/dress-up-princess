@@ -32,7 +32,7 @@ def run(tmp: Path, params: dict, progress=lambda pct, msg: None) -> tuple[dict, 
     dressed = tmp / "dressed.png"
 
     progress(20, "正在给小公主穿上新衣服…")
-    edit(BASE_RAW, prompt, dressed)
+    edit(BASE_RAW, prompt, dressed, negative=templates.ITEM_NEGATIVE)
 
     cfg = templates.ITEM_DIFF.get(category, {"use_bald": False, "drop_white": False})
     base = BALD_REF if cfg["use_bald"] else BASE_RAW

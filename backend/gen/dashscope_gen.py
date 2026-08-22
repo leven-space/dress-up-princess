@@ -73,8 +73,9 @@ def t2i(prompt: str, out_path: Path, size: str = "1024*1024", negative: str = ""
     logger.info("t2i 完成 %s", out_path)
 
 
-def edit(image_path: Path, prompt: str, out_path: Path) -> None:
-    """图生图（在给定底图上按 prompt 改画），落盘到 out_path。"""
+def edit(image_path: Path, prompt: str, out_path: Path, negative: str = "") -> None:
+    """图生图（在给定底图上按 prompt 改画），落盘到 out_path。
+    negative 作为 negative_prompt 透传，用于约束材质/边缘（如避免半透明漏光）。"""
 
     def call() -> str:
         messages = [{
@@ -83,7 +84,7 @@ def edit(image_path: Path, prompt: str, out_path: Path) -> None:
         }]
         rsp = MultiModalConversation.call(
             model=EDIT_MODEL, messages=messages,
-            result_format="message", watermark=False, negative_prompt="",
+            result_format="message", watermark=False, negative_prompt=negative,
             api_key=DASHSCOPE_API_KEY,
         )
         if rsp.status_code != 200:

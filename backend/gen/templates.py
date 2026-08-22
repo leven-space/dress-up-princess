@@ -173,6 +173,17 @@ ITEM_KEEP = (
     "脸部表情、画风、纯白背景都不能变。"
 )
 
+# 边缘/材质约束（独立于 ITEM_KEEP，不破坏与 gen_assets.py 的逐字同源契约）：
+# 避免 AI 生成的图层出现半透明边缘漏光——这正是 UGC 物品「漏光」的主因之一
+ITEM_EDGE = (
+    "衣物必须是实心不透明的材质，完全遮盖住底下原来的衣服；"
+    "不要半透明、透视、薄纱或朦胧效果；"
+    "边缘用清晰闭合的深色描边勾出，不要柔和渐隐、发光、模糊或投影。"
+)
+
+# 反向约束，作为 negative_prompt 透传给图像模型，与 ITEM_EDGE 同向加固
+ITEM_NEGATIVE = "半透明,透视,薄纱,发光,柔和渐变边缘,阴影,投影,模糊"
+
 # 各类别的纵向 ROI 分带（画布高度占比），用于过滤差分噪声。
 # 与 scripts/build_assets.py 的 ROI 表逐字一致。
 ITEM_ROI = {
@@ -246,7 +257,7 @@ TOP_PATTERN: tuple[Option, ...] = (
 
 # ---- 裙子（2 步：款式 / 颜色）----
 SKIRT_STYLE: tuple[Option, ...] = (
-    Option("tutu", "蓬蓬纱裙", "🩰", "蓬蓬纱裙，裙摆蓬松像小芭蕾裙", short="蓬蓬裙"),
+    Option("tutu", "蓬蓬纱裙", "🩰", "蓬蓬裙，裙摆蓬松像小芭蕾裙，布料不透明", short="蓬蓬裙"),
     Option("jean", "牛仔短裙", "👖", "牛仔短裙，有黄色缝线和两个口袋", short="牛仔裙"),
     Option("floral", "碎花长裙", "🌸", "橙黄色碎花长裙，裙摆到脚踝，上面有粉色小花图案", short="碎花裙"),
     Option("rainbow", "彩虹短裙", "🌈", "彩虹条纹短裙，从上到下是红橙黄绿蓝的横条纹", short="彩虹裙"),
@@ -344,7 +355,7 @@ def build_item_prompt(category: str, params: dict) -> str:
         prompt = f"把她的发型换成{color.text}{style.text}"
         if deco.text:
             prompt += f"，{deco.text}"
-        return f"{prompt}。{ITEM_KEEP}"
+        return f"{prompt}。{ITEM_KEEP}{ITEM_EDGE}"
 
     if category == "top":
         style = _pick_item(TOP_STYLE, params.get("style"))
@@ -353,21 +364,21 @@ def build_item_prompt(category: str, params: dict) -> str:
         prompt = f"给她穿上一件{color.text}{style.text}"
         if pattern.text:
             prompt += f"，{pattern.text}"
-        return f"{prompt}，盖住原来的背心。{ITEM_KEEP}"
+        return f"{prompt}，盖住原来的背心。{ITEM_KEEP}{ITEM_EDGE}"
 
     if category == "skirt":
         style = _pick_item(SKIRT_STYLE, params.get("style"))
         color = _pick_item(SKIRT_COLOR, params.get("color"))
-        return f"给她穿上一条{color.text}{style.text}，盖住原来的短裤。{ITEM_KEEP}"
+        return f"给她穿上一条{color.text}{style.text}，盖住原来的短裤。{ITEM_KEEP}{ITEM_EDGE}"
 
     if category == "shoes":
         style = _pick_item(SHOES_STYLE, params.get("style"))
         color = _pick_item(SHOES_COLOR, params.get("color"))
-        return f"给她的双脚穿上{color.text}{style.text}。{ITEM_KEEP}"
+        return f"给她的双脚穿上{color.text}{style.text}。{ITEM_KEEP}{ITEM_EDGE}"
 
     if category == "accessory":
         acc = _pick_item(ACC_TYPE, params.get("type"))
-        return f"给她{acc.text}。{ITEM_KEEP}"
+        return f"给她{acc.text}。{ITEM_KEEP}{ITEM_EDGE}"
 
     raise ValueError(f"不支持的服饰类目：{category}")
 

@@ -100,10 +100,14 @@ def extract_layer(
         keep[1:] = sizes >= min_area
         mask = keep[labels]
 
-    # 轻微腐蚀再高斯羽化 alpha，让图层边缘干净地叠在底图上
-    alpha_mask = ndimage.binary_erosion(mask, structure=np.ones((2, 2)))
+    # 收边：用膨胀（而非腐蚀）吃掉底图残留边，避免腐蚀削掉衣服描边导致漏光；
+    # 高斯羽化后做 alpha 阈值化（>=96→255, <=24→0），消灭半透明漏光带，只保留极窄过渡防锯齿
+    alpha_mask = ndimage.binary_dilation(mask, structure=np.ones((3, 3)))
     alpha = Image.fromarray((alpha_mask * 255).astype(np.uint8))
     alpha = alpha.filter(ImageFilter.GaussianBlur(0.8))
+    a = np.asarray(alpha).astype(np.int16)
+    a = np.where(a >= 96, 255, np.where(a <= 24, 0, a))
+    alpha = Image.fromarray(a.astype(np.uint8))
 
     layer = dressed.convert("RGBA")
     layer.putalpha(alpha)

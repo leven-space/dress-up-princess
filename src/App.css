@@ -1847,3 +1847,132 @@ body {
     max-height: 100%;
   }
 }
+
+/* ---------- 顶部模式切换：小公主的一天 / 自由换装屋 ---------- */
+
+.mode-switch {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: clamp(4px, 0.8vw, 12px);
+  padding: 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    0 4px 12px rgba(190, 150, 210, 0.28),
+    inset 0 2px 4px rgba(190, 150, 210, 0.12);
+}
+
+.mode-switch-btn {
+  min-height: 44px;
+  padding: 6px clamp(12px, 1.6vw, 20px);
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: clamp(14px, 2.1vh, 18px);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #a06b9a;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+  touch-action: manipulation;
+}
+
+.mode-switch-btn:active {
+  transform: scale(0.95);
+}
+
+.mode-switch-btn.active {
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 10px rgba(255, 111, 165, 0.45);
+}
+
+/* 窄屏 / 竖屏用短标签（一天 / 换装），避免顶栏把标题挤到换行 */
+.mode-label-short {
+  display: none;
+}
+
+@media (orientation: portrait), (max-width: 900px) {
+  .mode-switch {
+    margin-left: 4px;
+  }
+
+  .mode-label-full {
+    display: none;
+  }
+
+  .mode-label-short {
+    display: inline;
+  }
+
+  .mode-switch-btn {
+    padding: 6px 12px;
+    font-size: clamp(14px, 2vh, 17px);
+  }
+}
+
+@media (max-width: 720px) {
+  .mode-switch {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .mode-switch-btn {
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+}
+
+/* ---------- 窄屏顶栏防挤压（标题竖排 / 空胶囊） ---------- */
+
+.app-header h1 {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    gap: 8px;
+  }
+
+  .app-header h1 {
+    font-size: 19px;
+    letter-spacing: 1px;
+  }
+
+  .app-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  /* 窄屏下「今日剩 N」标签被隐藏后会变成空胶囊，直接不展示 */
+  .action-btn.quota {
+    display: none;
+  }
+}
+
+@media (max-width: 430px) {
+  .app-logo {
+    display: none;
+  }
+
+  .app-header h1 {
+    font-size: 18px;
+  }
+}

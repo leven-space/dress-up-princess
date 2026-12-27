@@ -5,11 +5,20 @@ interface ItemGridProps {
   category: Category
   selectedId: string | null
   onToggle: (id: string) => void
-  onCreate: (category: Category) => void
+  onCreate?: (category: Category) => void
   onDelete: (id: string) => void
+  /** 隐藏末尾的「自己做」卡片（游戏模式里用） */
+  hideCreate?: boolean
 }
 
-export default function ItemGrid({ category, selectedId, onToggle, onCreate, onDelete }: ItemGridProps) {
+export default function ItemGrid({
+  category,
+  selectedId,
+  onToggle,
+  onCreate,
+  onDelete,
+  hideCreate = false,
+}: ItemGridProps) {
   // 订阅注册表：自定义服饰增删后本组件重渲染
   useRegistry()
   const items = itemsOfGen(category)
@@ -51,14 +60,16 @@ export default function ItemGrid({ category, selectedId, onToggle, onCreate, onD
         )
       })}
       {/* 自己做一张：在当前类目下创建自定义服饰 */}
-      <button
-        className="item-card make"
-        onClick={() => onCreate(category)}
-        aria-label="自己做一件"
-      >
-        <span className="make-plus">＋</span>
-        <span>自己做</span>
-      </button>
+      {!hideCreate && onCreate && (
+        <button
+          className="item-card make"
+          onClick={() => onCreate(category)}
+          aria-label="自己做一件"
+        >
+          <span className="make-plus">＋</span>
+          <span>自己做</span>
+        </button>
+      )}
     </div>
   )
 }

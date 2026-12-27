@@ -22,9 +22,12 @@ import CharacterCreateModal from './components/CharacterCreateModal'
 import ConfirmModal from './components/ConfirmModal'
 import { useAiLimit, fetchStatus } from './data/aiLimitStore'
 import { useVoiceChatVisibility } from './hooks/useVoiceChatVisibility'
+import DayGame from './game/DayGame'
 import './App.css'
 
 const DEV_MODE = new URLSearchParams(window.location.search).has('dev')
+
+type AppMode = 'day' | 'dressup'
 
 const newId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -32,6 +35,8 @@ const newId = (): string =>
     : `look_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 
 export default function App() {
+  // 玩法模式：默认进入「小公主的一天」，可切到自由换装屋；selection / model 两种模式共用
+  const [mode, setMode] = useState<AppMode>('day')
   const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION)
   const [activeCategory, setActiveCategory] = useState<Category>('hair')
   const [scene, setScene] = useState<string>(DEFAULT_SCENE)
@@ -152,27 +157,61 @@ export default function App() {
       <header className="app-header">
         <img className="app-logo" src="/assets/ui/icon_accessory.png" alt="" draggable={false} />
         <h1>小公主换装屋</h1>
+        <div className="mode-switch" role="group" aria-label="切换玩法">
+          <button
+            type="button"
+            className={`mode-switch-btn${mode === 'day' ? ' active' : ''}`}
+            aria-pressed={mode === 'day'}
+            aria-label="小公主的一天"
+            title="小公主的一天"
+            onClick={() => setMode('day')}
+          >
+            <span className="mode-label-full">小公主的一天</span>
+            <span className="mode-label-short" aria-hidden="true">
+              一天
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`mode-switch-btn${mode === 'dressup' ? ' active' : ''}`}
+            aria-pressed={mode === 'dressup'}
+            aria-label="自由换装屋"
+            title="自由换装屋"
+            onClick={() => setMode('dressup')}
+          >
+            <span className="mode-label-full">自由换装屋</span>
+            <span className="mode-label-short" aria-hidden="true">
+              换装
+            </span>
+          </button>
+        </div>
         <div className="header-actions">
-          <button className="action-btn random" onClick={randomize}>
-            <img src="/assets/ui/icon_random.png" alt="" draggable={false} />
-            <span className="btn-label">随机搭配</span>
-          </button>
-          <button className="action-btn reset" onClick={reset}>
-            <img src="/assets/ui/icon_reset.png" alt="" draggable={false} />
-            <span className="btn-label">重新开始</span>
-          </button>
-          <button className="action-btn save" onClick={saveLook}>
-            <img src="/assets/ui/icon_save.png" alt="" draggable={false} />
-            <span className="btn-label">拍照保存</span>
-          </button>
+          {mode === 'dressup' && (
+            <>
+              <button className="action-btn random" onClick={randomize}>
+                <img src="/assets/ui/icon_random.png" alt="" draggable={false} />
+                <span className="btn-label">随机搭配</span>
+              </button>
+              <button className="action-btn reset" onClick={reset}>
+                <img src="/assets/ui/icon_reset.png" alt="" draggable={false} />
+                <span className="btn-label">重新开始</span>
+              </button>
+              <button className="action-btn save" onClick={saveLook}>
+                <img src="/assets/ui/icon_save.png" alt="" draggable={false} />
+                <span className="btn-label">拍照保存</span>
+              </button>
+            </>
+          )}
           <button className="action-btn album" onClick={() => setGalleryOpen(true)}>
             <img src="/assets/ui/icon_album.png" alt="" draggable={false} />
             <span className="btn-label">相册</span>
             {looks.length > 0 && <span className="badge">{looks.length}</span>}
           </button>
-          <button className="action-btn preview" onClick={() => setPreviewOpen(true)}>
-            <span className="btn-label">放大查看</span>
-          </button>
+          {mode === 'dressup' && (
+            <button className="action-btn preview" onClick={() => setPreviewOpen(true)}>
+              <span className="btn-label">放大查看</span>
+            </button>
+          )}
           {/* 今日 AI 体验剩余次数（每天 12:00 重置），仅展示指标 */}
           {quota?.enabled && (
             <button
@@ -182,58 +221,73 @@ export default function App() {
               <span className="btn-label">今日剩 {quota.remaining ?? quota.daily_quota}</span>
             </button>
           )}
-          <button
-            className={`action-btn voice ${voiceVisible ? '' : 'off'}`}
-            onClick={() => setVoiceVisible(!voiceVisible)}
-            title="显示或隐藏语音对话"
-          >
-            <span className="btn-icon" aria-hidden="true">🎤</span>
-            <span className="btn-label">{voiceVisible ? '语音对话' : '语音已关'}</span>
-          </button>
+          {mode === 'dressup' && (
+            <button
+              className={`action-btn voice ${voiceVisible ? '' : 'off'}`}
+              onClick={() => setVoiceVisible(!voiceVisible)}
+              title="显示或隐藏语音对话"
+            >
+              <span className="btn-icon" aria-hidden="true">🎤</span>
+              <span className="btn-label">{voiceVisible ? '语音对话' : '语音已关'}</span>
+            </button>
+          )}
         </div>
       </header>
 
-      <main className="app-main">
-        <div className="stage-wrap">
-          <Stage
-            selection={selection}
-            scene={findScene(scene)}
-            model={findModelGen(model)}
-            devOffsets={DEV_MODE ? devOffsets : undefined}
-          />
-          <ModelSwitcher
-            current={model}
-            onSelect={setModel}
-            onCreate={() => setModelCreateOpen(true)}
-            onDelete={askDeleteModel}
-          />
-          {voiceVisible && (
-            <VoiceChat
-              characterId={findScene(scene).character_id ?? scene}
-              onHide={() => setVoiceVisible(false)}
+      {mode === 'day' ? (
+        <DayGame
+          selection={selection}
+          onToggleItem={toggleItem}
+          model={model}
+          onSelectModel={setModel}
+          onCreateModel={() => setModelCreateOpen(true)}
+          onDeleteModel={askDeleteModel}
+          onDeleteItem={askDeleteItem}
+          devMode={DEV_MODE}
+        />
+      ) : (
+        <main className="app-main">
+          <div className="stage-wrap">
+            <Stage
+              selection={selection}
+              scene={findScene(scene)}
+              model={findModelGen(model)}
+              devOffsets={DEV_MODE ? devOffsets : undefined}
             />
-          )}
-          <SceneSwitcher
-            current={scene}
-            onSelect={setScene}
-            onCreate={() => setCreateOpen(true)}
-            onDelete={askDeleteScene}
-          />
-        </div>
-        <section className="panel">
-          <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
-          <ItemGrid
-            category={activeCategory}
-            selectedId={selection[activeCategory]}
-            onToggle={toggleItem}
-            onCreate={(c) => {
-              setItemCreateCategory(c)
-              setItemCreateOpen(true)
-            }}
-            onDelete={askDeleteItem}
-          />
-        </section>
-      </main>
+            <ModelSwitcher
+              current={model}
+              onSelect={setModel}
+              onCreate={() => setModelCreateOpen(true)}
+              onDelete={askDeleteModel}
+            />
+            {voiceVisible && (
+              <VoiceChat
+                characterId={findScene(scene).character_id ?? scene}
+                onHide={() => setVoiceVisible(false)}
+              />
+            )}
+            <SceneSwitcher
+              current={scene}
+              onSelect={setScene}
+              onCreate={() => setCreateOpen(true)}
+              onDelete={askDeleteScene}
+            />
+          </div>
+          <section className="panel">
+            <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
+            <ItemGrid
+              category={activeCategory}
+              selectedId={selection[activeCategory]}
+              onToggle={toggleItem}
+              onCreate={(c) => {
+                setItemCreateCategory(c)
+                setItemCreateOpen(true)
+              }}
+              onDelete={askDeleteItem}
+            />
+          </section>
+        </main>
+      )}
 
       {toast && <div className="toast">{toast}</div>}
 
@@ -246,7 +300,7 @@ export default function App() {
         />
       )}
 
-      {DEV_MODE && (
+      {mode === 'dressup' && DEV_MODE && (
         <Calibrator selection={selection} devOffsets={devOffsets} onChange={setDevOffsets} />
       )}
 

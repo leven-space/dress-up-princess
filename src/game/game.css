@@ -1,0 +1,1219 @@
+/* ============================================================
+   小公主的一天 —— 游戏外壳、行程条、餐食/玩具面板、庆典弹层
+   配色与圆角延续现有粉色卡通风格，仅使用 .day-* 前缀避免冲突
+   ============================================================ */
+
+/* ---------- 整体两栏布局（复用 .app-main / .panel 基础样式） ---------- */
+
+.day-main {
+  min-width: 0;
+  min-height: 0;
+}
+
+.day-left {
+  flex: 0 0 46%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.2vh, 12px);
+}
+
+.day-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.day-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.day-return-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9ec9ff, #6fa5ff);
+  color: #fff;
+  font-size: clamp(14px, 2vh, 17px);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(110, 150, 220, 0.45);
+  touch-action: manipulation;
+}
+
+.day-return-btn:active {
+  transform: scale(0.93);
+}
+
+/* ---------- 通用小元素：星星 / 主按钮 ---------- */
+
+.day-star {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  background: #e2d4ec;
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  transition: background 0.2s ease;
+}
+
+.day-star.on {
+  background: #ffc24d;
+}
+
+.day-cta {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 22px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: clamp(17px, 2.6vh, 22px);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #fff;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+  touch-action: manipulation;
+}
+
+.day-cta.primary {
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  box-shadow: 0 6px 16px rgba(255, 111, 165, 0.42);
+}
+
+.day-cta.primary:not(:disabled):hover {
+  box-shadow: 0 8px 20px rgba(255, 111, 165, 0.55);
+}
+
+.day-cta.primary:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.day-cta:focus-visible {
+  outline: 3px solid rgba(255, 111, 165, 0.55);
+  outline-offset: 3px;
+}
+
+.day-cta:disabled {
+  background: linear-gradient(135deg, #e6dcec, #cfc3da);
+  color: #fff;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.88;
+}
+
+.day-cta.ghost {
+  min-height: 48px;
+  border: 2px dashed #ffb3d4;
+  background: rgba(255, 255, 255, 0.8);
+  color: #d1689d;
+  box-shadow: none;
+  font-size: clamp(15px, 2.2vh, 18px);
+}
+
+.day-cta.ghost:active {
+  transform: scale(0.97);
+}
+
+.day-cta.breathe {
+  animation: day-breathe 1.5s ease-in-out infinite;
+}
+
+@keyframes day-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 6px 16px rgba(255, 111, 165, 0.42);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 10px 26px rgba(255, 111, 165, 0.7);
+  }
+}
+
+@keyframes day-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes day-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes day-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- 行程条 JourneyBar ---------- */
+
+.day-journey {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  padding: 8px clamp(10px, 1.2vw, 16px);
+  border: 2px solid #fff;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(190, 150, 210, 0.25);
+}
+
+.day-badge {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  color: #fff;
+  font-size: clamp(13px, 1.9vh, 16px);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(255, 111, 165, 0.35);
+}
+
+.day-steps {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* 节点之间的连接线：从上一个节点中心连到当前节点中心 */
+.day-step + .day-step::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: 50%;
+  width: 100%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba(200, 170, 220, 0.35);
+  z-index: 0;
+}
+
+.day-step.done::before,
+.day-step.current::before {
+  background: linear-gradient(90deg, #ffc2dd, #ff8fbb);
+}
+
+.day-step-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.day-step-btn:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.day-step-dot {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(200, 170, 220, 0.5);
+  border-radius: 50%;
+  background: #fff;
+  color: #b083b0;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(190, 160, 210, 0.25);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.day-step-num {
+  line-height: 1;
+}
+
+.day-step-label {
+  font-size: clamp(12px, 1.8vh, 15px);
+  font-weight: 800;
+  color: #a06b9a;
+  white-space: nowrap;
+}
+
+.day-step.done .day-step-dot {
+  border-color: #ffd27a;
+  background: #fff8e1;
+}
+
+.day-step.done .day-step-dot .day-star {
+  width: 17px;
+  height: 17px;
+  background: #ffc24d;
+  filter: drop-shadow(0 1px 2px rgba(255, 171, 77, 0.5));
+}
+
+.day-step.current .day-step-dot {
+  border-color: #fff;
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(255, 111, 165, 0.5);
+  animation: day-bounce 1.1s ease-in-out infinite;
+}
+
+.day-step.current .day-step-label {
+  color: #ff5f9a;
+}
+
+.day-step.viewing .day-step-dot {
+  border-color: #9ec9ff;
+  box-shadow:
+    0 0 0 3px rgba(158, 201, 255, 0.55),
+    0 4px 10px rgba(110, 165, 255, 0.45);
+}
+
+.day-step.viewing .day-step-label {
+  color: #5f8fd8;
+}
+
+.day-step-btn:not(:disabled):active .day-step-dot {
+  transform: scale(0.9);
+}
+
+/* ---------- 换装面板（起床 / 午休阶段） ---------- */
+
+.day-dress {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 14px);
+}
+
+.day-model-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid #fff;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(190, 160, 210, 0.22);
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.day-model-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.day-model-chip {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.day-model-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 60px;
+  min-height: 74px;
+  padding: 4px 5px 3px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(190, 160, 210, 0.2);
+  transition:
+    transform 0.15s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+  touch-action: manipulation;
+}
+
+.day-model-btn img {
+  width: 44px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #fff;
+  display: block;
+  pointer-events: none;
+}
+
+.day-model-name {
+  max-width: 56px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a6fa0;
+}
+
+.day-model-btn:active {
+  transform: scale(0.94);
+}
+
+.day-model-chip.ugc .day-model-btn {
+  border-color: #ffd27a;
+  box-shadow:
+    0 0 0 2px rgba(255, 196, 90, 0.45) inset,
+    0 2px 6px rgba(190, 160, 210, 0.2);
+}
+
+.day-model-chip.active .day-model-btn {
+  border-color: #ff8fb8;
+  background: #fff;
+  box-shadow: 0 5px 12px rgba(255, 140, 190, 0.4);
+}
+
+.day-model-chip.active .day-model-name {
+  color: #ff5f9a;
+}
+
+.day-model-del {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ff6f8b;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(150, 60, 90, 0.4);
+}
+
+.day-model-del:active {
+  transform: scale(0.88);
+}
+
+.day-model-add {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 60px;
+  min-height: 74px;
+  padding: 4px 6px;
+  border: 3px dashed #ffa2c9;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #ff6fa5;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.day-model-plus {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.day-model-add:active {
+  transform: scale(0.94);
+}
+
+.day-dress-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.day-nudge {
+  text-align: center;
+  color: #e0679a;
+  font-size: clamp(14px, 2vh, 17px);
+  font-weight: 800;
+  animation: day-shake 0.45s ease;
+}
+
+@keyframes day-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* ---------- 午休清单（rest 阶段） ---------- */
+
+.day-rest-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px 12px;
+  border: 2px solid #fff;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(190, 160, 210, 0.22);
+}
+
+.day-rest-title {
+  font-size: clamp(14px, 2vh, 17px);
+  font-weight: 800;
+  color: #8a6fa0;
+}
+
+.day-rest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: clamp(15px, 2.2vh, 19px);
+  font-weight: 800;
+  color: #a06b9a;
+  transition: color 0.2s ease;
+}
+
+.day-rest-item.done {
+  color: #3f9c63;
+}
+
+.day-rest-check {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(200, 170, 220, 0.55);
+  border-radius: 50%;
+  background: #fff;
+  color: transparent;
+  font-size: 16px;
+  font-weight: 800;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.day-rest-item.done .day-rest-check {
+  border-color: #6fcf97;
+  background: linear-gradient(135deg, #8fe3b0, #4ecb7d);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(78, 203, 125, 0.4);
+}
+
+/* ---------- 餐食面板 MealPlanner ---------- */
+
+.day-meal,
+.day-toys {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 14px);
+}
+
+.day-panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.day-panel-head h2 {
+  font-size: clamp(20px, 3vh, 27px);
+  color: #ff6fa5;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 #fff;
+}
+
+.day-plate-count {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #a06b9a;
+  font-size: clamp(13px, 1.9vh, 16px);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(190, 160, 210, 0.22);
+}
+
+.day-plate-count.done {
+  background: linear-gradient(135deg, #ffd28a, #ffb14f);
+  color: #fff;
+}
+
+.day-food-grid,
+.day-toy-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: minmax(92px, 1fr);
+  gap: clamp(10px, 1.6vh, 16px);
+  align-content: start;
+  overflow-y: auto;
+  padding: 6px 6px 6px 2px;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 140, 190, 0.5) transparent;
+}
+
+.day-food-grid::-webkit-scrollbar,
+.day-toy-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.day-food-grid::-webkit-scrollbar-thumb,
+.day-toy-grid::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 140, 190, 0.5);
+}
+
+.day-food-grid::-webkit-scrollbar-track,
+.day-toy-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.day-food-card,
+.day-toy-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 8px;
+  border: 4px solid transparent;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(190, 160, 210, 0.22);
+  transition:
+    transform 0.15s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    background 0.2s ease;
+  touch-action: manipulation;
+}
+
+.day-food-card img,
+.day-toy-card img {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-height: 72px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.day-food-name,
+.day-toy-name {
+  flex: 0 0 auto;
+  font-size: clamp(14px, 2.1vh, 18px);
+  font-weight: 800;
+  color: #8a6fa0;
+}
+
+.day-food-card:not(:disabled):active,
+.day-toy-card:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.day-food-card.selected {
+  border-color: #ff8fb8;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(255, 140, 190, 0.4);
+  animation: day-pop 0.3s ease;
+}
+
+.day-food-card.selected .day-food-name {
+  color: #ff5f9a;
+}
+
+.day-food-card:disabled,
+.day-toy-card:disabled {
+  cursor: default;
+}
+
+.day-food-card:disabled:not(.selected) {
+  opacity: 0.5;
+}
+
+.day-food-card.selected:disabled {
+  opacity: 0.92;
+}
+
+.day-food-check,
+.day-toy-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(150, 90, 140, 0.3);
+}
+
+.day-food-check {
+  background: linear-gradient(135deg, #ffa2c9, #ff6fa5);
+  box-shadow: 0 3px 8px rgba(255, 111, 165, 0.45);
+}
+
+.day-toy-check {
+  background: linear-gradient(135deg, #ffd27a, #ffab4d);
+  box-shadow: 0 3px 8px rgba(255, 171, 77, 0.45);
+}
+
+.day-meal-foot,
+.day-toy-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day-meal-tip,
+.day-meal-status,
+.day-toy-tip {
+  min-height: 22px;
+  text-align: center;
+  font-size: clamp(14px, 2vh, 17px);
+  font-weight: 700;
+  color: #a06b9a;
+}
+
+.day-meal-status {
+  color: #ff6fa5;
+  animation: day-pulse 1s ease-in-out infinite;
+}
+
+.day-meal-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: clamp(15px, 2.2vh, 19px);
+  font-weight: 800;
+  color: #8a6fa0;
+}
+
+.day-meal-done.balanced {
+  color: #c98a1e;
+  animation: day-pop 0.4s ease;
+}
+
+.day-meal-done.balanced .day-star {
+  width: 20px;
+  height: 20px;
+  background: #ffc24d;
+  filter: drop-shadow(0 2px 3px rgba(255, 171, 77, 0.5));
+}
+
+/* ---------- 玩具屋面板 ToyPanel ---------- */
+
+.day-toy-progress {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 3px 8px rgba(190, 160, 210, 0.22);
+}
+
+.day-toy-progress-text {
+  font-size: clamp(13px, 1.9vh, 16px);
+  font-weight: 800;
+  color: #a06b9a;
+  white-space: nowrap;
+}
+
+.day-toy-stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.day-toy-card.played {
+  border-color: #ffd27a;
+  background: linear-gradient(180deg, #fffdf4, #fff4d6);
+  box-shadow: 0 5px 14px rgba(255, 196, 90, 0.35);
+}
+
+.day-toy-card.played .day-toy-name {
+  color: #b07a1e;
+}
+
+.day-toy-card.playing {
+  border-color: #ff8fb8;
+  background: #fff;
+  animation: day-wiggle 0.5s ease-in-out infinite;
+}
+
+.day-toy-card:disabled:not(.playing) {
+  opacity: 0.7;
+}
+
+@keyframes day-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-2deg) scale(1.02);
+  }
+  75% {
+    transform: rotate(2deg) scale(1.02);
+  }
+}
+
+/* ---------- 回跳重温面板 ---------- */
+
+.day-revisit-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: clamp(16px, 3vh, 32px);
+  border: 3px solid #fff;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(190, 160, 210, 0.25);
+  text-align: center;
+}
+
+.day-revisit-badge {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff3c4, #ffe08a);
+  box-shadow: 0 6px 16px rgba(255, 196, 90, 0.4);
+}
+
+.day-revisit-badge .day-star {
+  width: 34px;
+  height: 34px;
+  background: #ffb14f;
+}
+
+.day-revisit-panel h2 {
+  font-size: clamp(20px, 3vh, 28px);
+  color: #ff6fa5;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 #fff;
+}
+
+.day-revisit-desc {
+  max-width: 420px;
+  font-size: clamp(15px, 2.2vh, 19px);
+  font-weight: 700;
+  line-height: 1.6;
+  color: #7a5a8a;
+}
+
+.day-revisit-note {
+  font-size: clamp(13px, 1.9vh, 16px);
+  font-weight: 700;
+  color: #b083b0;
+}
+
+.day-revisit-panel .day-cta {
+  max-width: 320px;
+}
+
+/* ---------- 庆典弹层 CelebrationModal ---------- */
+
+.day-celebrate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3vh, 32px);
+  background: rgba(80, 50, 90, 0.55);
+  backdrop-filter: blur(6px);
+  animation: day-fade-in 0.3s ease;
+}
+
+@keyframes day-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.day-celebrate-card {
+  position: relative;
+  width: min(520px, 94%);
+  max-height: 92%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(22px, 4vh, 36px) clamp(20px, 4vw, 36px);
+  border: 4px solid #fff;
+  border-radius: 32px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 230, 160, 0.55), transparent 60%),
+    linear-gradient(180deg, #fff6fb, #f3f0ff);
+  box-shadow: 0 24px 60px rgba(120, 80, 140, 0.45);
+  animation: day-celebrate-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes day-celebrate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.day-celebrate-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 58px;
+}
+
+.day-celebrate-stars .day-star {
+  width: 22px;
+  height: 22px;
+  background: #ffc24d;
+  animation: day-twinkle 1.6s ease-in-out infinite;
+}
+
+.day-celebrate-stars .day-star.big {
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(180deg, #ffe08a, #ffb14f);
+  filter: drop-shadow(0 4px 8px rgba(255, 171, 77, 0.55));
+  animation-delay: 0.2s;
+}
+
+.day-celebrate-stars .day-star:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.day-celebrate-stars .day-star:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes day-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2) rotate(8deg);
+    opacity: 0.8;
+  }
+}
+
+.day-celebrate-card h2 {
+  text-align: center;
+  font-size: clamp(22px, 3.6vh, 32px);
+  color: #ff6fa5;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 #fff;
+}
+
+.day-celebrate-sub {
+  text-align: center;
+  font-size: clamp(15px, 2.3vh, 19px);
+  font-weight: 700;
+  line-height: 1.5;
+  color: #7a5a8a;
+}
+
+.day-celebrate-list {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 2px rgba(255, 200, 225, 0.6);
+  list-style: none;
+}
+
+.day-celebrate-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(15px, 2.2vh, 18px);
+  font-weight: 800;
+  color: #7a5a8a;
+}
+
+.day-celebrate-check {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8fe3b0, #4ecb7d);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(78, 203, 125, 0.35);
+}
+
+.day-celebrate-btn {
+  width: min(320px, 100%);
+  margin-top: 4px;
+}
+
+.day-celebrate-btn:focus-visible {
+  outline-color: #ff6fa5;
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.85),
+    0 6px 16px rgba(255, 111, 165, 0.42);
+}
+
+/* ---------- 竖屏：上下堆叠（舞台上半 + 面板下半） ---------- */
+
+@media (orientation: portrait) {
+  .day-left {
+    flex: 1 1 52%;
+    min-height: 0;
+  }
+
+  /* 背景为方图：竖屏舞台区较宽时按正方形居中展示，避免上下裁切把气泡 / 起床按钮裁掉 */
+  .day-stage-wrap {
+    justify-content: center;
+  }
+
+  .day-stage-wrap .stage {
+    flex: 0 0 auto;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .day-panel {
+    flex: 1 1 48%;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  .day-journey {
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+
+  .day-badge {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+
+  .day-step + .day-step::before {
+    top: 15px;
+  }
+
+  .day-step-btn {
+    min-width: 44px;
+    padding: 2px 2px;
+  }
+
+  .day-step-dot {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .day-step.done .day-step-dot .day-star {
+    width: 15px;
+    height: 15px;
+  }
+
+  .day-step-label {
+    font-size: 12px;
+  }
+
+  .day-food-grid {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(86px, 1fr);
+  }
+
+  .day-toy-grid {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: minmax(86px, 1fr);
+  }
+
+  .day-food-card,
+  .day-toy-card {
+    min-height: 86px;
+    padding: 6px;
+    border-radius: 20px;
+  }
+
+  .day-food-card img,
+  .day-toy-card img {
+    max-height: 54px;
+  }
+
+  .day-model-btn,
+  .day-model-add {
+    min-height: 68px;
+  }
+
+  .day-model-btn img {
+    width: 40px;
+    height: 50px;
+  }
+
+  .day-cta {
+    min-height: 50px;
+  }
+
+  .day-revisit-panel {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .day-celebrate-card {
+    gap: 10px;
+    padding: 20px 16px;
+  }
+
+  .day-celebrate-stars {
+    height: 48px;
+  }
+
+  .day-celebrate-stars .day-star.big {
+    width: 38px;
+    height: 38px;
+  }
+}

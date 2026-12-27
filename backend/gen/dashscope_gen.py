@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 # 与 scripts/gen_assets.py 同默认值，可用环境变量覆盖
 T2I_MODEL = os.getenv("T2I_MODEL", "wan2.2-t2i-flash")
-EDIT_MODEL = os.getenv("EDIT_MODEL", "qwen-image-edit")
+EDIT_MODEL = os.getenv("EDIT_MODEL", "qwen-image-2.1-turbo")
 
 CALL_TIMEOUT = 120      # 单次出图调用上限
 DOWNLOAD_TIMEOUT = 60   # 结果图下载上限

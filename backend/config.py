@@ -11,8 +11,8 @@ load_dotenv(BASE_DIR.parent / ".env")
 # ---- DashScope（百炼）----
 DASHSCOPE_API_KEY: str = os.getenv("DASHSCOPE_API_KEY", "")
 
-# LLM：qwen 文本模型
-LLM_MODEL: str = os.getenv("LLM_MODEL", "qwen-plus")
+# LLM：qwen 对话模型（qwen3.8-flash 需走 MultiModalConversation，见 llm.py）
+LLM_MODEL: str = os.getenv("LLM_MODEL", "qwen3.8-flash")
 
 # ---- AI 调用每日限额（体验环境成本控制）----
 # 全局开关（默认开启）。运营可在 RUNTIME_DIR/ai_limit.json 写 {"enabled":false}

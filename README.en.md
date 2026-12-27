@@ -70,7 +70,7 @@
 │  Frontend (repo root)       │         │  Backend backend/            │
 │  Vite + React 19 + TS       │         │  FastAPI + AgentScope        │
 │                             │         │                              │
-│  Stage / album / scenes     │  /api/* │  LLM    qwen-plus            │
+│  Stage / album / scenes     │  /api/* │  LLM    qwen3.8-flash        │
 │  VAD recording (16k wav)    │ ─────▶  │  ASR    paraformer-realtime  │
 │  SSE streaming / preview    │  /static│  TTS    cosyvoice-v2         │
 │  UGC modals                 │  ◀───── │  personas / voice mapping    │
@@ -79,14 +79,14 @@
                                                        │ DashScope (Alibaba Cloud Bailian)
                                                        ▼
                                               ┌──────────────────────┐
-                                              │  qwen-plus / paraformer │
+                                              │ qwen3.8-flash / paraformer │
                                               │  / cosyvoice online API │
                                               └──────────────────────┘
 ```
 
 - **Frontend**: Vite + React + TS. Production build is static assets served same-origin by the FastAPI backend (single image).
 - **Backend** `backend/`: FastAPI + AgentScope backed by Alibaba Cloud Bailian (DashScope).
-  - LLM: `qwen-plus` (multi-turn memory keyed by `session:character`, plus persona — see `backend/characters.py` / `backend/prompts.py`)
+  - LLM: `qwen3.8-flash` (called via the MultiModalConversation endpoint; multi-turn memory keyed by `session:character`, plus persona — see `backend/characters.py` / `backend/prompts.py`)
   - ASR: `paraformer-realtime-v2` (front-end records 16k WAV directly, no transcoding)
   - TTS: `cosyvoice-v2`, a distinct voice per scene character
   - UGC: `backend/gen/` (text-to-image + layer extraction / compositing pipeline)
@@ -97,7 +97,7 @@
 | Layer | Technology | Notes |
 | --- | --- | --- |
 | Frontend | Vite 7 · React 19 · TypeScript 5.8 | No UI framework, hand-written CSS |
-| Backend | FastAPI · uvicorn · AgentScope · dashscope | Python 3.13+ |
+| Backend | FastAPI · uvicorn · AgentScope 2.0 · dashscope | Python 3.13+ |
 | Imaging | Pillow · numpy · scipy | online matting / layer compositing (requires py≥3.12) |
 | Deploy | Docker (single image) · self-signed HTTPS | tuned for ARM64 NAS devices |
 
@@ -198,7 +198,7 @@ Browsers only allow recording in a secure context (HTTPS or localhost), so visit
 | --- | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | for voice/UGC | — | Alibaba Cloud Bailian API key; without it dress-up / album still work, voice & UGC fall back |
 | `CERT_HOSTS` | Docker voice | — | NAS LAN IP, baked into the self-signed cert SAN |
-| `LLM_MODEL` | no | `qwen-plus` | chat model |
+| `LLM_MODEL` | no | `qwen3.8-flash` | chat model (qwen3.8 series requires the MMC endpoint — see `backend/llm.py`) |
 | `ASR_MODEL` | no | `paraformer-realtime-v2` | speech recognition model |
 | `TTS_MODEL` | no | `cosyvoice-v2` | speech synthesis model |
 | `ALLOWED_ORIGINS` | no | `http://localhost:8100` | allowed origins (comma-separated) when the front-end is served from a separate domain |

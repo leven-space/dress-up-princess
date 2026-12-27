@@ -14,7 +14,7 @@ services:
       # HTTPS 自签证书的额外主机名/IP（填 NAS 的局域网 IP，首次启动前设置）
       CERT_HOSTS: "${CERT_HOSTS:-}"
       # 可选：模型（默认值见 backend/config.py，音色按角色配置见 backend/characters.py）
-      LLM_MODEL: "${LLM_MODEL:-qwen-plus}"
+      LLM_MODEL: "${LLM_MODEL:-qwen3.8-flash}"
       ASR_MODEL: "${ASR_MODEL:-paraformer-realtime-v2}"
       TTS_MODEL: "${TTS_MODEL:-cosyvoice-v2}"
       # 同源部署无需跨域；如前端单独域名访问，在此填写允许来源（逗号分隔）

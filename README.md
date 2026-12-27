@@ -70,7 +70,7 @@
 │  前端（仓库根目录）             │         │  后端 backend/                │
 │  Vite + React 19 + TS        │         │  FastAPI + AgentScope        │
 │                              │         │                              │
-│  换装舞台 / 相册 / 场景切换      │  /api/* │  LLM    qwen-plus            │
+│  换装舞台 / 相册 / 场景切换      │  /api/* │  LLM    qwen3.8-flash        │
 │  VAD 录音 (16k wav)           │ ─────▶  │  ASR    paraformer-realtime  │
 │  SSE 流式对话 / 试听           │  /static│  TTS    cosyvoice-v2         │
 │  UGC 生成模态框                │  ◀───── │  语音角色人设 / 音色映射       │
@@ -79,14 +79,14 @@
                                                        │ DashScope（阿里云百炼）
                                                        ▼
                                               ┌──────────────────────┐
-                                              │  qwen-plus / paraformer │
+                                              │ qwen3.8-flash / paraformer │
                                               │  / cosyvoice 在线服务   │
                                               └──────────────────────┘
 ```
 
 - **前端**：Vite + React + TS，生产构建为静态资源，由后端 FastAPI 同源托管（单镜像）。
 - **后端** `backend/`：FastAPI + AgentScope 对接阿里云百炼（DashScope）。
-  - LLM：`qwen-plus`（按 `session:character` 独立多轮记忆 + 角色人设，见 `backend/characters.py` / `backend/prompts.py`）
+  - LLM：`qwen3.8-flash`（经 MultiModalConversation 端点调用，按 `session:character` 独立多轮记忆 + 角色人设，见 `backend/characters.py` / `backend/prompts.py`）
   - ASR：`paraformer-realtime-v2`（前端直接录 16k wav，免转码）
   - TTS：`cosyvoice-v2`，6 个场景角色各配不同音色
   - UGC 生成：`backend/gen/`（DashScope 文生图 + 图层抠图 / 合成流水线）
@@ -97,7 +97,7 @@
 | 层 | 技术 | 说明 |
 | --- | --- | --- |
 | 前端 | Vite 7 · React 19 · TypeScript 5.8 | 无 UI 框架依赖，纯 CSS 手写 |
-| 后端 | FastAPI · uvicorn · AgentScope · dashscope | Python 3.13+ |
+| 后端 | FastAPI · uvicorn · AgentScope 2.0 · dashscope | Python 3.13+ |
 | 图片处理 | Pillow · numpy · scipy | 在线抠图 / 图层合成（需 py≥3.12） |
 | 部署 | Docker（单镜像） · 自签 HTTPS | 适配绿联 NAS 等 arm64 设备 |
 
@@ -198,7 +198,7 @@ gzip dress-up-princess-docker.tar   # 得到 dress-up-princess-docker.tar.gz
 | --- | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | 语音/UGC 必填 | — | 阿里云百炼 API Key；缺省时换装 / 相册正常，语音与生成走降级文案 |
 | `CERT_HOSTS` | Docker 语音必填 | — | NAS 局域网 IP，写入自签证书 SAN |
-| `LLM_MODEL` | 否 | `qwen-plus` | 对话模型 |
+| `LLM_MODEL` | 否 | `qwen3.8-flash` | 对话模型（qwen3.8 系列需走 MMC 端点，见 `backend/llm.py`） |
 | `ASR_MODEL` | 否 | `paraformer-realtime-v2` | 语音识别模型 |
 | `TTS_MODEL` | 否 | `cosyvoice-v2` | 语音合成模型 |
 | `ALLOWED_ORIGINS` | 否 | `http://localhost:8100` | 前端单独域名访问时的允许来源（逗号分隔） |

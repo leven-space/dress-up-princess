@@ -33,7 +33,7 @@ from dashscope import ImageSynthesis, MultiModalConversation  # noqa: E402
 
 dashscope.api_key = os.environ.get("DASHSCOPE_API_KEY", "")
 T2I_MODEL = os.environ.get("T2I_MODEL", "wan2.2-t2i-flash")
-EDIT_MODEL = os.environ.get("EDIT_MODEL", "qwen-image-edit")
+EDIT_MODEL = os.environ.get("EDIT_MODEL", "qwen-image-2.1-turbo")
 
 STYLE = "儿童绘本卡通插画风格，粗而干净的深色描边，柔和糖果色，扁平赛璐璐上色"
 

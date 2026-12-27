@@ -1,23 +1,34 @@
-// 「小公主的一天」游戏外壳：一日流程状态机 + 左侧舞台（行程条 + ActivityStage）+ 右侧情境面板 + 庆典弹层。
+// 「小公主的一天」游戏外壳：10 段流程状态机 + 左侧舞台（行程条 + ActivityStage）+ 右侧情境面板 + 庆典弹层。
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Category, Selection } from '../data/items'
 import { findModelGen, findScene } from '../data/registry'
 import { ACTIVITIES } from '../data/activities'
 import { findToy } from '../data/toys'
+import { QUIZ_LENGTH } from '../data/study/quiz'
 import ActivityStage from '../components/activity/ActivityStage'
 import JourneyBar from './JourneyBar'
 import DressPanel from './DressPanel'
 import MealPlanner from './MealPlanner'
 import ToyPanel from './ToyPanel'
+import WashPanel from './WashPanel'
+import StudyPanel from './StudyPanel'
+import { BreakfastBonus, ToyChallenge } from './BonusQuiz'
 import CelebrationModal from './CelebrationModal'
 import {
   bubbleForState,
   dayReducer,
+  isNightDone,
   isRestDone,
   loadDayState,
   saveDayState,
 } from './dayMachine'
-import { PHASE_LABEL, ROOM_BY_PHASE, type DayPhase } from './types'
+import {
+  PHASE_LABEL,
+  ROOM_BY_PHASE,
+  type DayPhase,
+  type StudySession,
+  type WashSession,
+} from './types'
 import './game.css'
 
 export interface DayGameProps {
@@ -38,10 +49,15 @@ const NUDGE_MS = 2200
 
 const REVISIT_DESC: Record<DayPhase, string> = {
   'morning-dress': '起床换装：叫醒小公主，给她换上漂亮的衣服。',
-  breakfast: '早餐时间：把喜欢的食物摆到餐桌上，看她吃得香不香。',
-  play: '玩具屋：陪小公主玩一玩喜欢的玩具。',
+  'morning-wash': '晨起洗漱：跟着小卡片洗手、刷牙、洗脸、梳头，再答对卫生小问答。',
+  breakfast: '早餐时间：把喜欢的食物摆到餐桌上，还可以挑战早餐小问号。',
+  'study-am': '上午学习：完成 5 道数学、英语和学科交叉小题。',
+  play: '玩具屋：陪小公主玩喜欢的玩具，再试试整理小挑战。',
   lunch: '午餐时间：摆好午餐，开饭啦。',
   rest: '午休时间：让小公主上床睡觉，再关掉小灯。',
+  'study-pm': '下午学习：挑战稍难一点的数学与融合小题。',
+  'evening-wash': '睡前洗漱：把牙齿四个区域刷干净，再洗脸洗脚。',
+  'night-sleep': '夜间入睡：让小公主上床，关掉小灯，晚安好梦。',
 }
 
 export default function DayGame({
@@ -104,17 +120,18 @@ export default function DayGame({
   }, [state.sleeping])
 
   const restDone = isRestDone(state)
+  const nightDone = isNightDone(state)
 
-  // 午休完成（躺在床上 + 关灯）后延迟弹出庆典；条件被破坏时取消定时器
+  // 夜间入睡完成（躺在床上 + 关灯）后延迟弹出庆典；条件被破坏时取消定时器
   useEffect(() => {
-    if (!restDone) {
+    if (!nightDone) {
       setCelebrating(false)
       return
     }
     if (celebrating) return
     const timer = window.setTimeout(() => setCelebrating(true), CELEBRATE_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [restDone, celebrating])
+  }, [nightDone, celebrating])
 
   const clearEatTimer = () => {
     if (eatTimerRef.current !== null) {
@@ -183,7 +200,7 @@ export default function DayGame({
       setRevisit(null)
       return
     }
-    if (restDone) return
+    if (nightDone) return
     setRevisit(p)
     setRevisitLamp(true)
   }
@@ -231,6 +248,15 @@ export default function DayGame({
   const stagePlayingToy = revisit ? null : state.playingToy
   const stagePlayedToys = revisit ? (revisit === 'play' ? state.playedToys : []) : state.playedToys
 
+  // 洗漱舞台 FX：仅真实洗漱阶段取当前步骤
+  const washSession: WashSession | null =
+    state.phase === 'morning-wash' ? 'morning' : state.phase === 'evening-wash' ? 'evening' : null
+  const stageWashStep = revisit || !washSession ? null : state.wash[washSession].activeStep
+
+  // 学习时段
+  const studySession: StudySession | null =
+    state.phase === 'study-am' ? 'am' : state.phase === 'study-pm' ? 'pm' : null
+
   const dressPanel = (
     <DressPanel
       selection={selection}
@@ -253,7 +279,7 @@ export default function DayGame({
             day={state.day}
             phase={state.phase}
             viewingPhase={stagePhase}
-            canRevisit={!restDone && !celebrating}
+            canRevisit={!nightDone && !celebrating}
             onRevisit={handleRevisit}
           />
           <div className="day-stage-wrap">
@@ -276,6 +302,7 @@ export default function DayGame({
               onLampToggle={handleLampToggle}
               onFoodRemove={handleFoodRemove}
               onToyPlay={handleToyPlay}
+              washStep={stageWashStep}
               devMode={devMode}
             />
             {revisit && (
@@ -309,10 +336,22 @@ export default function DayGame({
                   </p>
                 )}
                 <button type="button" className="day-cta primary" onClick={handleMorningNext}>
-                  换好啦，去吃早餐
+                  换好啦，去洗漱
                 </button>
               </div>
             </>
+          ) : washSession ? (
+            <WashPanel
+              session={washSession}
+              day={state.day}
+              wash={state.wash[washSession]}
+              onStep={(step) => dispatch({ type: 'WASH_STEP', session: washSession, step })}
+              onBrushProgress={(zone, value) =>
+                dispatch({ type: 'WASH_BRUSH_PROGRESS', session: washSession, zone, value })
+              }
+              onHabitSolved={() => dispatch({ type: 'WASH_HABIT_SOLVED', session: washSession })}
+              onNext={handleAdvance}
+            />
           ) : state.phase === 'breakfast' || state.phase === 'lunch' ? (
             <MealPlanner
               kind={state.phase}
@@ -323,6 +362,28 @@ export default function DayGame({
               onToggleFood={(id) => dispatch({ type: 'FOOD_TOGGLE', id })}
               onEatStart={handleEatStart}
               onNext={handleAdvance}
+              bonus={
+                state.phase === 'breakfast' && !state.mealDone ? (
+                  <BreakfastBonus
+                    plate={state.plate}
+                    solved={state.extras.breakfastStar}
+                    onSolve={() => dispatch({ type: 'EXTRA_STAR', kind: 'breakfast' })}
+                  />
+                ) : undefined
+              }
+            />
+          ) : studySession ? (
+            <StudyPanel
+              session={studySession}
+              day={state.day}
+              progress={state.study[studySession]}
+              onAnswer={(questionId, firstTry) =>
+                dispatch({ type: 'STUDY_ANSWER', session: studySession, questionId, firstTry })
+              }
+              onNext={() =>
+                dispatch({ type: 'STUDY_NEXT', session: studySession, length: QUIZ_LENGTH })
+              }
+              onFinish={handleAdvance}
             />
           ) : state.phase === 'play' ? (
             <ToyPanel
@@ -330,8 +391,14 @@ export default function DayGame({
               playingToy={state.playingToy}
               onPlayToy={handleToyPlay}
               onNext={handleAdvance}
+              challenge={
+                <ToyChallenge
+                  solved={state.extras.playStar}
+                  onSolve={() => dispatch({ type: 'EXTRA_STAR', kind: 'play' })}
+                />
+              }
             />
-          ) : (
+          ) : state.phase === 'rest' ? (
             <>
               <div className="day-rest-card">
                 <div className="day-rest-title">午休小清单</div>
@@ -348,16 +415,46 @@ export default function DayGame({
                   <span>关灯</span>
                 </div>
               </div>
-              {dressPanel}
+              {restDone ? (
+                <div className="day-dress-foot">
+                  <button type="button" className="day-cta primary breathe" onClick={handleAdvance}>
+                    睡好啦，去下午学习
+                  </button>
+                </div>
+              ) : (
+                dressPanel
+              )}
             </>
+          ) : (
+            <div className="day-rest-card day-night-card">
+              <div className="day-rest-title">晚安准备</div>
+              <div className={`day-rest-item${state.sleeping ? ' done' : ''}`}>
+                <span className="day-rest-check" aria-hidden="true">
+                  ✓
+                </span>
+                <span>让公主上床睡觉</span>
+              </div>
+              <div className={`day-rest-item${!state.lampOn ? ' done' : ''}`}>
+                <span className="day-rest-check" aria-hidden="true">
+                  ✓
+                </span>
+                <span>关掉小灯</span>
+              </div>
+              {nightDone && <p className="day-night-text">晚安，小公主，好梦～</p>}
+            </div>
           )}
         </section>
       </main>
 
-      {celebrating && restDone && (
+      {celebrating && nightDone && (
         <CelebrationModal
           day={state.day}
           toysPlayed={state.playedToys.length}
+          studyStars={state.study.am.stars + state.study.pm.stars}
+          washCount={
+            Number(state.wash.morning.done) + Number(state.wash.evening.done)
+          }
+          bonusCount={Number(state.extras.breakfastStar) + Number(state.extras.playStar)}
           onNewDay={handleNewDay}
         />
       )}

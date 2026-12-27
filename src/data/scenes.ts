@@ -34,6 +34,8 @@ export const SCENES: Scene[] = [
   // 「小公主的一天」新增房间
   scene('dining', '温馨餐厅'),
   scene('playroom', '玩具屋'),
+  scene('bathroom', '洗漱间'),
+  scene('study', '阳光书房'),
 ]
 
 export const DEFAULT_SCENE = SCENES[0].id

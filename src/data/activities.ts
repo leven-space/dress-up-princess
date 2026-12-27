@@ -128,6 +128,20 @@ export const ACTIVITIES: Record<string, RoomActivity> = {
       mat: { x: 50, bottom: 26.5, height: 42 },
     },
   },
+  bathroom: {
+    sceneId: 'bathroom',
+    // 洗手台在左、浴缸在右，角色站在中间圆地毯前；居中取景保留两侧家具
+    focusX: 0.5,
+    // 脚底落在地板/圆地毯前缘，高度约 50%（头顶约在窗户下沿）
+    home: { x: 50, bottom: 2.5, height: 50 },
+  },
+  study: {
+    sceneId: 'study',
+    // 书桌黑板居中对称，居中取景
+    focusX: 0.5,
+    // 角色站/坐在书桌前的椅子位置（椅子中心 x≈50），高度约 47%
+    home: { x: 50, bottom: 5, height: 47 },
+  },
 }
 
 export const findActivity = (sceneId: string): RoomActivity | undefined => ACTIVITIES[sceneId]

@@ -15,6 +15,8 @@ import { TOYS, findToy } from '../../data/toys'
 import CharacterLayers from './CharacterLayers'
 import Lamp from './Lamp'
 import { Blanket, NightSky, SleepEyes, Zzz } from './SleepFX'
+import WashFX from './WashFX'
+import type { WashStepId } from '../../game/types'
 import './activity.css'
 
 export interface ActivityStageProps {
@@ -44,6 +46,8 @@ export interface ActivityStageProps {
   onLampToggle: () => void
   onFoodRemove: (foodId: string) => void
   onToyPlay: (toyId: string) => void
+  /** 洗漱阶段当前步骤：非 null 时在角色头侧渲染洗漱氛围 FX */
+  washStep?: WashStepId | null
   devMode?: boolean
 }
 
@@ -160,6 +164,7 @@ export default function ActivityStage({
   onLampToggle,
   onFoodRemove,
   onToyPlay,
+  washStep = null,
   devMode,
 }: ActivityStageProps) {
   const { ref: stageRef, rect } = useCoverRect<HTMLDivElement>(
@@ -471,6 +476,11 @@ export default function ActivityStage({
 
           {/* Zzz */}
           {sleeping && <Zzz x={head.x + 5} y={head.y - 12.5} strong={!lampOn} />}
+
+          {/* 洗漱氛围 FX（步骤徽章 + 泡泡水滴） */}
+          {washStep && !sleeping && (
+            <WashFX step={washStep} x={head.x + 9} y={head.y - 13} />
+          )}
 
           {/* 引导气泡 */}
           {bubble && (

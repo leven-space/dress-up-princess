@@ -1,0 +1,198 @@
+/* ============================================================
+   生活联动小任务 BonusQuiz：早餐数数 / 玩具分类
+   紧凑卡片，嵌入 MealPlanner / ToyPanel 的网格与底部按钮之间
+   ============================================================ */
+
+.bonus-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 2px solid #ffe1ee;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf6, #fff5fb);
+  box-shadow: 0 3px 10px rgba(255, 170, 205, 0.16);
+}
+
+.bonus-card.solved {
+  border-color: #9fe6c2;
+  background: linear-gradient(180deg, #f6fffa, #eafbf2);
+}
+
+.bonus-card.is-empty {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+.bonus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bonus-badge {
+  flex: 0 0 auto;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8fd3ff, #5aa6ff);
+  color: #fff;
+  font-size: clamp(11.5px, 1.65vh, 13.5px);
+  font-weight: 800;
+  box-shadow: 0 2px 7px rgba(90, 166, 255, 0.35);
+}
+
+.bonus-card.toy-bonus .bonus-badge {
+  background: linear-gradient(135deg, #ffce6b, #ff9f43);
+  box-shadow: 0 2px 7px rgba(255, 159, 67, 0.35);
+}
+
+.bonus-done-tag {
+  font-size: clamp(11.5px, 1.65vh, 13.5px);
+  font-weight: 800;
+  color: #1f9e5c;
+}
+
+.bonus-hint {
+  margin: 0;
+  font-size: clamp(12px, 1.75vh, 14.5px);
+  font-weight: 700;
+  color: #b487b0;
+  line-height: 1.45;
+}
+
+.bonus-q {
+  margin: 0;
+  font-size: clamp(13px, 1.95vh, 16px);
+  font-weight: 800;
+  line-height: 1.45;
+  color: #7a4f86;
+}
+
+.bonus-q strong {
+  color: #ff5f9a;
+}
+
+.bonus-emojis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: clamp(20px, 3vh, 27px);
+  line-height: 1.1;
+}
+
+.bonus-choices {
+  display: flex;
+  gap: 10px;
+}
+
+.bonus-num {
+  width: clamp(44px, 6.5vh, 54px);
+  height: clamp(44px, 6.5vh, 54px);
+  border: 3px solid #ffc2dd;
+  border-radius: 14px;
+  background: #fff;
+  color: #e0609c;
+  font-family: inherit;
+  font-size: clamp(19px, 2.8vh, 24px);
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.13s ease, background 0.18s ease;
+}
+
+.bonus-num:active {
+  transform: scale(0.92);
+}
+
+.bonus-num.picked {
+  border-color: #54d18e;
+  background: #e3faee;
+  color: #1f9e5c;
+}
+
+.bonus-num.wrong,
+.bonus-toy.wrong {
+  animation: bonus-shake 0.4s ease;
+  border-color: #ff9a9a;
+  background: #fff1f1;
+}
+
+@keyframes bonus-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(5px);
+  }
+  80% {
+    transform: translateX(-3px);
+  }
+}
+
+.bonus-wrong {
+  margin: 0;
+  font-size: clamp(12px, 1.75vh, 14px);
+  font-weight: 700;
+  color: #e05a5a;
+}
+
+.bonus-done-text {
+  margin: 0;
+  font-size: clamp(12.5px, 1.85vh, 15.5px);
+  font-weight: 700;
+  line-height: 1.5;
+  color: #2f9e63;
+}
+
+.bonus-done-text strong {
+  font-size: 1.15em;
+  color: #1f9e5c;
+}
+
+/* 玩具分类选项 */
+
+.bonus-toy-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bonus-toy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border: 2.5px solid #ecd6ea;
+  border-radius: 14px;
+  background: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.13s ease, border-color 0.18s ease;
+}
+
+.bonus-toy:active {
+  transform: scale(0.94);
+}
+
+.bonus-toy img {
+  width: 100%;
+  max-height: 46px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.bonus-toy span {
+  font-size: clamp(11px, 1.6vh, 13px);
+  font-weight: 800;
+  color: #8a6fa0;
+  white-space: nowrap;
+}

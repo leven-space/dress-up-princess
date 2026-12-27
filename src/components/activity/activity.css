@@ -860,6 +860,79 @@
   }
 }
 
+/* ---------- 洗漱氛围 FX（WashFX） ---------- */
+
+.act-wash-fx {
+  position: absolute;
+  z-index: 12;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.act-wash-badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(46px, 7.5cqw, 70px);
+  height: clamp(46px, 7.5cqw, 70px);
+  font-size: clamp(24px, 4.2cqw, 40px);
+  background: rgba(255, 255, 255, 0.94);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(255, 111, 165, 0.45);
+  animation: wash-badge-pop 1.6s ease-in-out infinite;
+}
+
+.act-wash-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: clamp(16px, 2.8cqw, 26px);
+  opacity: 0;
+  animation: wash-float-up 2.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.act-wash-float.f1 {
+  --wash-dx: -48px;
+}
+
+.act-wash-float.f2 {
+  --wash-dx: 28px;
+}
+
+.act-wash-float.f3 {
+  --wash-dx: 54px;
+}
+
+@keyframes wash-float-up {
+  0% {
+    transform: translate(-50%, 6px) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--wash-dx, 0px)), -96px) scale(1.12) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wash-badge-pop {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
 /* ---------- 竖屏 / 小舞台适配 ---------- */
 
 @media (orientation: portrait) {

@@ -1,4 +1,5 @@
 // 早餐 / 午餐面板：选食物摆到餐盘 → 开饭啦 → 吃完进入下一阶段。
+import type { ReactNode } from 'react'
 import { foodsOfMeal, MAX_PLATE, type MealKind } from '../data/meals'
 
 interface MealPlannerProps {
@@ -10,6 +11,8 @@ interface MealPlannerProps {
   onToggleFood: (id: string) => void
   onEatStart: () => void
   onNext: () => void
+  /** 网格与底部按钮之间的可选联动卡片（早餐小问号） */
+  bonus?: ReactNode
 }
 
 export default function MealPlanner({
@@ -21,11 +24,12 @@ export default function MealPlanner({
   onToggleFood,
   onEatStart,
   onNext,
+  bonus,
 }: MealPlannerProps) {
   const foods = foodsOfMeal(kind)
   const locked = eating || mealDone
   const title = kind === 'breakfast' ? '早餐时间' : '午餐时间'
-  const nextLabel = kind === 'breakfast' ? '去玩具屋玩' : '回卧室午休'
+  const nextLabel = kind === 'breakfast' ? '早餐吃饱，去学习' : '午餐吃饱，去午休'
 
   return (
     <div className="day-meal">
@@ -63,6 +67,8 @@ export default function MealPlanner({
           )
         })}
       </div>
+
+      {bonus}
 
       <div className="day-meal-foot">
         {mealDone ? (

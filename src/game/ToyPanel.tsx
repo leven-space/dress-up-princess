@@ -1,4 +1,5 @@
 // 玩具屋面板：玩具卡片网格 + 玩耍进度（玩过 x/3 件）+ 去餐厅吃午饭。
+import type { ReactNode } from 'react'
 import { PLAY_GOAL, TOYS } from '../data/toys'
 
 interface ToyPanelProps {
@@ -6,9 +7,17 @@ interface ToyPanelProps {
   playingToy: string | null
   onPlayToy: (id: string) => void
   onNext: () => void
+  /** 网格与底部按钮之间的可选联动卡片（整理小挑战） */
+  challenge?: ReactNode
 }
 
-export default function ToyPanel({ playedToys, playingToy, onPlayToy, onNext }: ToyPanelProps) {
+export default function ToyPanel({
+  playedToys,
+  playingToy,
+  onPlayToy,
+  onNext,
+  challenge,
+}: ToyPanelProps) {
   const count = playedToys.length
   const reached = count >= PLAY_GOAL
   const shownCount = Math.min(count, PLAY_GOAL)
@@ -53,6 +62,8 @@ export default function ToyPanel({ playedToys, playingToy, onPlayToy, onNext }: 
           )
         })}
       </div>
+
+      {challenge}
 
       <div className="day-toy-foot">
         {reached ? (
